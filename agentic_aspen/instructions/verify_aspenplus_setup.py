@@ -2,7 +2,7 @@
 Check the Aspen Plus COM calls used by aspenplus_template_base.py on this machine.
 
 Run on a machine with a licensed Aspen Plus:
-    python sketch2sim/instructions/verify_aspenplus_setup.py
+    python agentic_aspen/instructions/verify_aspenplus_setup.py
 
 It creates a blank case, sets a property method, adds a component, creates one
 block of every type in ASPEN_BLOCK_TYPES and prints the port names each block

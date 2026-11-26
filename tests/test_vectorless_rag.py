@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sketch2sim.RAG.vectorless_rag import (
+from agentic_aspen.RAG.vectorless_rag import (
     aspen_databank_name,
     build_component_retriever,
     clean_query,

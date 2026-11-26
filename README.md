@@ -52,7 +52,7 @@ It builds on [Sketch2Simulation](https://github.com/OptiMaL-PSE-Lab/Sketch2Simul
 | Output file | `<case>.hsc` | `<case>.bkp` |
 | Component names | catalog `HYSYS_name` | catalog `Aspen_name` (databank name) |
 | Property package | e.g. `Peng-Robinson` | e.g. `PENG-ROB` (HYSYS-style names are mapped automatically) |
-| Check your install | `python sketch2sim/instructions/verify_hysys_op_types.py` | `python sketch2sim/instructions/verify_aspenplus_setup.py` |
+| Check your install | `python agentic_aspen/instructions/verify_hysys_op_types.py` | `python agentic_aspen/instructions/verify_aspenplus_setup.py` |
 
 Both templates expose the same helpers, so Steps 4–6 of a generated script look the same for either target:
 
@@ -77,7 +77,7 @@ Unit kinds (`pump`, `valve`, `mixer`, `separator`, `three_phase_separator`, `hea
 
 ## Vectorless RAG
 
-`sketch2sim/RAG/vectorless_rag.py` replaces the Chroma vector store used by the Basis agent.
+`agentic_aspen/RAG/vectorless_rag.py` replaces the Chroma vector store used by the Basis agent.
 
 1. **Structured index.** The ~5,700 catalog rows are grouped into ~1,840 component nodes, one per simulator name with all its aliases and formula, plus one node per mixture recipe. Each node carries both `HYSYS_name` and `Aspen_name`. Recipes also list `Aspen_components`.
 2. **Lexical retrieval, no embeddings:**
@@ -89,7 +89,7 @@ Unit kinds (`pump`, `valve`, `mixer`, `separator`, `three_phase_separator`, `hea
 3. **Reasoning selection.** When the lexical stage is ambiguous, the LLM sees the top candidates as a compact table of contents and returns the ids that fit. A single exact hit skips this step. If the LLM is unavailable or answers badly, the lexical ranking is used.
 
 ```python
-from sketch2sim.RAG.vectorless_rag import build_component_retriever
+from agentic_aspen.RAG.vectorless_rag import build_component_retriever
 
 retriever = build_component_retriever(reasoning_model="qwen2.5-coder:latest")  # or None
 docs = retriever.invoke("Fresh water")
@@ -113,7 +113,7 @@ The Basis agent uses its own model for the reasoning step. Set `VECTORLESS_RAG_R
 │   ├── fakes/win32com/client.py    # Fake HYSYS + Aspen Plus COM for tests
 │   ├── test_simulator_pipeline.py  # End-to-end wiring, both simulators
 │   └── test_vectorless_rag.py
-└── sketch2sim/
+└── agentic_aspen/
     ├── simulators.py               # Simulator profiles (hysys, aspenplus)
     ├── agents/                     # descriptor, validator, extractor, basis,
     │                               # instantiation, configuration, fixer, executor
@@ -153,7 +153,7 @@ export OLLAMA_API_KEY=your_api_key_here
 export OLLAMA_CLOUD_HOST=your_cloud_endpoint_here
 
 # Optional
-export SKETCH2SIM_SIMULATOR=aspenplus    # default: hysys
+export AGENTIC_ASPEN_SIMULATOR=aspenplus    # default: hysys
 export VECTORLESS_RAG_REASONING=0        # lexical retrieval only
 export ASPEN_PLUS_TEMPLATE=C:/path/blank.apt
 export DESCRIPTOR_MAX_IMAGE_WIDTH=2048
@@ -187,7 +187,7 @@ Install a licensed Aspen HYSYS or Aspen Plus with COM access enabled. The genera
 ## How to Run
 
 1. Place your process sketch in `images/` and update `IMAGE_PATH` in `run_workflow.ipynb` if needed (default: `cs1.png`).
-2. Choose the simulator: set `SKETCH2SIM_SIMULATOR`, or edit `SIMULATOR` in the notebook.
+2. Choose the simulator: set `AGENTIC_ASPEN_SIMULATOR`, or edit `SIMULATOR` in the notebook.
 3. Open `run_workflow.ipynb` in Jupyter and run all cells.
 
 The pipeline writes:

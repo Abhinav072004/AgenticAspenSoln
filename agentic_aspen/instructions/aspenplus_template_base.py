@@ -8,7 +8,7 @@ from win32com.client import Dispatch
 # Same API as the HYSYS template: add_unit / add_material_stream /
 # connect_inlet / connect_outlet, plus set_property_method / add_component.
 # Verify block types and port names against your Aspen Plus version with
-# sketch2sim/instructions/verify_aspenplus_setup.py
+# agentic_aspen/instructions/verify_aspenplus_setup.py
 # ---------------------------------------------------------------------------
 ASPEN_BLOCK_TYPES = {
     "mixer": "MIXER",

@@ -2,7 +2,7 @@
 Check which HYSYS unit-operation type names in HYSYS_OP_TYPES work on this machine.
 
 Run on a machine with a licensed Aspen HYSYS:
-    python sketch2sim/instructions/verify_hysys_op_types.py
+    python agentic_aspen/instructions/verify_hysys_op_types.py
 
 For each kind it tries every candidate type name, then lists the port-like
 attributes of the created operation. If a kind reports FAIL, find the correct

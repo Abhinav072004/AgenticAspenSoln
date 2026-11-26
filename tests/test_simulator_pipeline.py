@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from sketch2sim.agents import basis_agent, configuration_agent, instantiation_agent
-from sketch2sim.coupling_normalizer import couple_extraction
-from sketch2sim.mixing_points_normalizer import normalize_mixing_points
-from sketch2sim.simulators import get_simulator
-from sketch2sim.utils.normalization_utils import build_unit_view_from_structure
+from agentic_aspen.agents import basis_agent, configuration_agent, instantiation_agent
+from agentic_aspen.coupling_normalizer import couple_extraction
+from agentic_aspen.mixing_points_normalizer import normalize_mixing_points
+from agentic_aspen.simulators import get_simulator
+from agentic_aspen.utils.normalization_utils import build_unit_view_from_structure
 
 FAKES = Path(__file__).parent / "fakes"
 

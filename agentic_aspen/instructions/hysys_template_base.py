@@ -8,7 +8,7 @@ from win32com.client import Dispatch
 # Agents call add_unit / add_material_stream / connect_inlet / connect_outlet
 # instead of raw COM calls. Unit kinds and port names live in the tables below.
 # Verify the type names against your HYSYS version with
-# sketch2sim/instructions/verify_hysys_op_types.py
+# agentic_aspen/instructions/verify_hysys_op_types.py
 # ---------------------------------------------------------------------------
 HYSYS_OP_TYPES = {
     "mixer": ["mixerop"],
