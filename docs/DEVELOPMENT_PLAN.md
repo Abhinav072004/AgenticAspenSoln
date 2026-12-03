@@ -1,0 +1,53 @@
+# ASPEN.AI — Development Plan & Checklist
+
+## First end-to-end journey (must work before anything else)
+
+Register → log in → dashboard → new Copilot conversation → ask a ChemE question (streamed)
+→ upload a PDF → ask about it → cited answer with page numbers → run the LMTD calculator
+→ save the result → log out/in → conversation, document and calculation are still there.
+
+## Phase 1 checklist
+
+### Backend
+- [x] Project skeleton, config via env, structured logging, request ids, error handling
+- [x] SQLAlchemy models + Alembic migration (SQLite + Postgres/pgvector)
+- [x] Auth: register, login, logout (session revocation), me, profile update, email-verification token flow (dev mailer logs link)
+- [x] Rate limiting (auth + chat + upload)
+- [x] Engineering domain taxonomy endpoint
+- [x] LLM provider abstraction (anthropic, openai_compat, ollama) with streaming, timeouts, errors
+- [x] Embedding provider abstraction (openai_compat, ollama, hash fallback)
+- [x] Conversations + messages CRUD, rename, delete, Markdown export
+- [x] Streaming chat (SSE) with modes and document grounding
+- [x] PDF upload validation, parsing, metadata, chunking, embedding (background)
+- [x] Hybrid retrieval (BM25 + vector + RRF + rerank), owner-scoped
+- [x] Citation verification
+- [x] Structured paper summary (LLM)
+- [x] Calculators (Pint, steps, assumptions, warnings) + save/list/delete
+- [x] Projects CRUD with linked conversations/documents/calculations
+- [x] Process-data analytics (CSV/XLSX stats + z-score/IQR anomalies)
+- [x] Health endpoint, audit log, usage records
+- [x] Tests: auth, isolation, uploads, RAG, citations, calculators, chat (fake LLM), analytics
+
+### Frontend
+- [x] Landing page, login, register
+- [x] App shell: sidebar nav (11 sections), theme toggle, responsive/mobile drawer
+- [x] Dashboard (AI input, quick tools, recents, domains)
+- [x] Copilot: conversation list, streaming, Markdown + KaTeX + tables, citations, attach docs, rename/delete/export
+- [x] Research library: upload, status, metadata, summary, ask about document
+- [x] Calculators directory + dynamic forms + results (equations, steps, warnings) + save
+- [x] Process Simulation assistant (simulation-mode copilot + workflow guides)
+- [x] Industrial Intelligence (process-data upload, stats, anomaly chart)
+- [x] AI Agents page (roadmap status, honest labeling)
+- [x] Projects, My Documents, History, Settings (profile, domains)
+
+### DevOps
+- [x] Dockerfiles (backend, frontend), docker-compose (Postgres+pgvector)
+- [x] GitHub Actions: backend lint/tests, frontend lint/typecheck/tests/build, agentic_aspen tests
+- [ ] Deploy: Neon + Render + Vercel (needs founder accounts/keys; see docs/DEPLOYMENT.md)
+- [x] Browser E2E journey script (14 checks, passing locally against real Ollama)
+- [ ] Production verification on public URL
+
+## Conventions
+- Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.
+- Frontend: ESLint, `tsc --noEmit`, Vitest.
+- Commits: small and focused. `.env` is never committed.

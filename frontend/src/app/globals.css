@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e3e6eb;
+  --text: #0f1720;
+  --muted: #5b6573;
+  --accent: #0e7c86;
+  --accent-strong: #0a5f67;
+  --accent-soft: #e2f3f4;
+  --danger: #c2410c;
+  --warning: #b45309;
+  --success: #15803d;
+  --ring: rgba(14, 124, 134, 0.35);
+  /* chart tokens: validated reference palette (dataviz skill) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --status-critical: #dc3c3d;
+  --grid: #e9ecf0;
+}
+
+.dark {
+  --bg: #0b0f14;
+  --surface: #11161d;
+  --surface-2: #171e27;
+  --border: #242d38;
+  --text: #e6ebf1;
+  --muted: #95a1b0;
+  --accent: #2bb3bf;
+  --accent-strong: #5fd0d9;
+  --accent-soft: #0f2a2e;
+  --danger: #f97316;
+  --warning: #fbbf24;
+  --success: #4ade80;
+  --ring: rgba(43, 179, 191, 0.4);
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --status-critical: #eb6263;
+  --grid: #1f2731;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+* {
+  border-color: var(--border);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Markdown answers */
+.prose-aspen {
+  line-height: 1.65;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.prose-aspen h1,
+.prose-aspen h2,
+.prose-aspen h3 {
+  font-weight: 600;
+  margin: 1.1em 0 0.45em;
+  line-height: 1.3;
+}
+.prose-aspen h1 { font-size: 1.25rem; }
+.prose-aspen h2 { font-size: 1.1rem; }
+.prose-aspen h3 { font-size: 1rem; }
+.prose-aspen p { margin: 0.55em 0; }
+.prose-aspen ul,
+.prose-aspen ol { margin: 0.5em 0; padding-left: 1.4em; }
+.prose-aspen ul { list-style: disc; }
+.prose-aspen ol { list-style: decimal; }
+.prose-aspen li { margin: 0.2em 0; }
+.prose-aspen a { color: var(--accent); text-decoration: underline; }
+.prose-aspen code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.prose-aspen pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+}
+.prose-aspen pre code { background: none; padding: 0; }
+.prose-aspen table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  font-size: 0.875rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose-aspen th,
+.prose-aspen td { border: 1px solid var(--border); padding: 0.4em 0.65em; text-align: left; vertical-align: top; }
+.prose-aspen th { background: var(--surface-2); font-weight: 600; }
+.prose-aspen blockquote { border-left: 3px solid var(--accent); padding-left: 0.9em; color: var(--muted); margin: 0.6em 0; }
+.prose-aspen .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.3em 0; }
+.prose-aspen hr { margin: 1.2em 0; }
