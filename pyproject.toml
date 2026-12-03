@@ -1,7 +1,7 @@
 [tool.ruff]
 target-version = "py310"
 line-length = 88
-extend-exclude = ["*.ipynb"]
+extend-exclude = ["*.ipynb", "backend", "frontend", "scripts"]  # backend has its own ruff config
 
 [tool.ruff.lint]
 select = [
