@@ -1,0 +1,83 @@
+"use client";
+
+import { memo, type ReactNode } from "react";
+import ReactMarkdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+
+import type { Source } from "@/lib/types";
+
+const CITE = /\[(S\d+(?:\s*[,;]\s*S?\d+)*)\]/g;
+
+/** Normalizes LaTeX delimiters many models emit: \( \) and \[ \]. */
+export function normalizeMath(md: string): string {
+  return md
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `\n$$${m}$$\n`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => `$${m}$`);
+}
+
+function withCitations(children: ReactNode, sources: Source[] | undefined, onCite?: (marker: string) => void): ReactNode {
+  if (!sources?.length) return children;
+  const valid = new Set(sources.map((s) => s.marker));
+  const walk = (node: ReactNode): ReactNode => {
+    if (typeof node === "string") {
+      const parts: ReactNode[] = [];
+      let last = 0;
+      for (const m of node.matchAll(CITE)) {
+        parts.push(node.slice(last, m.index));
+        const markers = m[1].split(/[,;]/).map((s) => "S" + s.trim().replace(/^S/, ""));
+        parts.push(
+          <span key={`${m.index}`} className="whitespace-nowrap">
+            {markers.map((mk) => (
+              <button
+                key={mk}
+                type="button"
+                onClick={() => onCite?.(mk)}
+                title={valid.has(mk) ? sources.find((s) => s.marker === mk)?.title || mk : "Citation not found in retrieved sources"}
+                className={
+                  valid.has(mk)
+                    ? "mx-0.5 rounded bg-accent-soft px-1 align-super text-[0.68rem] font-semibold text-accent hover:underline"
+                    : "mx-0.5 rounded bg-orange-500/15 px-1 align-super text-[0.68rem] font-semibold text-danger line-through"
+                }
+              >
+                {mk}
+              </button>
+            ))}
+          </span>,
+        );
+        last = (m.index ?? 0) + m[0].length;
+      }
+      if (!parts.length) return node;
+      parts.push(node.slice(last));
+      return parts;
+    }
+    if (Array.isArray(node)) return node.map((n, i) => <span key={i}>{walk(n)}</span>);
+    return node;
+  };
+  return walk(children);
+}
+
+export const Markdown = memo(function Markdown({ content, sources, onCite }: { content: string; sources?: Source[]; onCite?: (m: string) => void }) {
+  const cite = (children: ReactNode) => withCitations(children, sources, onCite);
+  return (
+    <div className="prose-aspen">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
+        components={{
+          p: ({ children }) => <p>{cite(children)}</p>,
+          li: ({ children }) => <li>{cite(children)}</li>,
+          td: ({ children }) => <td>{cite(children)}</td>,
+          a: ({ href, children }) => (
+            <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+              {children}
+            </a>
+          ),
+        }}
+      >
+        {normalizeMath(content)}
+      </ReactMarkdown>
+    </div>
+  );
+});
