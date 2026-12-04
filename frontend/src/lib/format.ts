@@ -27,6 +27,7 @@ export const MODE_LABEL: Record<string, string> = {
   general: "Engineering",
   research: "Research",
   review: "Literature review",
+  agent: "AI Agent",
   simulation: "Simulation",
   troubleshooting: "Troubleshooting",
 };

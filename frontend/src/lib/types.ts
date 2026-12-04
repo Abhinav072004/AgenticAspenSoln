@@ -1,4 +1,4 @@
-export type Mode = "general" | "research" | "review" | "simulation" | "troubleshooting";
+export type Mode = "general" | "research" | "review" | "simulation" | "troubleshooting" | "agent";
 
 export interface Profile {
   user_type: string;

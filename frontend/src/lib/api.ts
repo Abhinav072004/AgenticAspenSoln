@@ -107,3 +107,28 @@ export async function streamMessage(
 export async function upload<T>(path: string, form: FormData): Promise<T> {
   return api<T>(path, { method: "POST", body: form });
 }
+
+/** POSTs JSON and streams Server-Sent Events back as (event, data) pairs (used by the AI Agents page). */
+export async function streamPost(path: string, body: unknown, onEvent: (event: string, data: Record<string, unknown>) => void, signal?: AbortSignal): Promise<void> {
+  const res = await fetch(`/api${path}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-Requested-With": "aspen", Accept: "text/event-stream" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok || !res.body) throw await parseError(res);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  const emit = (events: StreamEvent[]) => events.forEach((e) => onEvent(e.event, e.data as unknown as Record<string, unknown>));
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const { events, rest } = parseSSE(buf);
+    buf = rest;
+    emit(events);
+  }
+  if (buf.trim()) emit(parseSSE(buf + "\n\n").events);
+}

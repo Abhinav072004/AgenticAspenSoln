@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from .base import LLMError, LLMProvider, StreamChunk
+from .base import ChatMessage, LLMError, LLMProvider, StreamChunk, ToolStep
 
 log = logging.getLogger(__name__)
 
@@ -118,6 +118,59 @@ class OpenAICompatProvider(LLMProvider):
         self.api_key = api_key
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.reasoning_effort = reasoning_effort
+
+    native_tools = True
+
+    def _wire(self, m: ChatMessage) -> dict:
+        if m.role == "tool":
+            return {"role": "tool", "tool_call_id": m.tool_call_id or "", "content": m.content}
+        if m.tool_calls:
+            return {"role": "assistant", "content": m.content or None, "tool_calls": m.tool_calls}
+        return {"role": m.role, "content": m.content}
+
+    async def tool_step(self, system, messages, tools, *, max_tokens):
+        """One function-calling turn (non-streaming). Returns a tool call or the final text."""
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "tools": tools,
+            "tool_choice": "auto",
+            "messages": [{"role": "system", "content": system}] + [self._wire(m) for m in messages],
+        }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
+        headers = {"content-type": "application/json"}
+        if self.api_key:
+            headers["authorization"] = f"Bearer {self.api_key}"
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                    resp = await client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
+                        wait = retry_wait_seconds(resp, attempt)
+                        log.info("rate limited by %s; retrying in %.1fs", self.name, wait)
+                        await asyncio.sleep(wait)
+                        continue
+                    break
+                resp.raise_for_status()
+                data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        if data.get("error"):
+            raise LLMError("The AI provider returned an error.", detail=str(data["error"])[:500])
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        usage = data.get("usage") or {}
+        tin, tout = usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0
+        calls = msg.get("tool_calls") or []
+        if calls:
+            fn = calls[0].get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {"_invalid_json": fn.get("arguments", "")[:500]}
+            return ToolStep("tool", name=fn.get("name", ""), arguments=args if isinstance(args, dict) else {}, call_id=calls[0].get("id") or "call_0", tokens_in=tin, tokens_out=tout)
+        return ToolStep("final", text=(msg.get("content") or "").strip(), tokens_in=tin, tokens_out=tout, arguments={"_reasoning": (msg.get("reasoning") or "")[-2000:]})
 
     async def stream(self, system, messages, *, max_tokens, temperature):
         body = {

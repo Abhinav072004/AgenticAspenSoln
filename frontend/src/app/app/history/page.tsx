@@ -39,7 +39,7 @@ export default function HistoryPage() {
             <ul className="divide-y divide-border">
               {convs.filter((c) => match(c.title)).map((c) => (
                 <li key={c.id}>
-                  <Link href={c.mode === "simulation" ? `/app/simulation?c=${c.id}` : `/app/copilot?c=${c.id}`} className="flex items-center justify-between gap-3 px-1 py-2 text-sm hover:text-accent">
+                  <Link href={c.mode === "simulation" ? `/app/simulation?c=${c.id}` : c.mode === "agent" ? `/app/agents?c=${c.id}` : `/app/copilot?c=${c.id}`} className="flex items-center justify-between gap-3 px-1 py-2 text-sm hover:text-accent">
                     <span className="truncate">{c.title}</span>
                     <span className="shrink-0 text-xs text-muted">{MODE_LABEL[c.mode]} · {timeAgo(c.updated_at)}</span>
                   </Link>

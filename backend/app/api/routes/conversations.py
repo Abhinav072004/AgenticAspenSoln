@@ -122,6 +122,8 @@ async def send_message(
 ):
     limiter.check(f"chat:{user.id}", get_settings().rate_limit_chat_per_min)
     c = owned_conversation(db, user, cid)
+    if c.mode == "agent":
+        raise HTTPException(409, "This is an AI Agents run; continue it on the AI Agents page.")
     if body.document_ids is not None:
         set_documents(db, c, validate_documents(db, user, body.document_ids))
         db.commit()

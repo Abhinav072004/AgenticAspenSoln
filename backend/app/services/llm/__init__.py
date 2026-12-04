@@ -2,7 +2,7 @@
 
 from app.core.config import Settings, get_settings
 
-from .base import ChatMessage, LLMError, LLMNotConfigured, LLMProvider, LLMResult, StreamChunk
+from .base import ChatMessage, LLMError, LLMNotConfigured, LLMProvider, LLMResult, StreamChunk, ToolStep
 from .providers import AnthropicProvider, OllamaProvider, OpenAICompatProvider
 
 DEFAULT_MODELS = {
@@ -41,6 +41,7 @@ __all__ = [
     "LLMProvider",
     "LLMResult",
     "StreamChunk",
+    "ToolStep",
     "build_llm",
     "get_llm",
 ]

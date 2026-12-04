@@ -96,7 +96,7 @@ class ProjectOut(ORM):
 
 # ----------------------------------------------------------------- conversations
 
-Mode = Literal["general", "research", "review", "simulation", "troubleshooting"]
+Mode = Literal["general", "research", "review", "simulation", "troubleshooting", "agent"]
 
 
 class ConversationIn(BaseModel):
