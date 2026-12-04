@@ -52,7 +52,7 @@ try {
   const lib = await page.innerText("main");
   check("5 PDF uploaded and processed", lib.includes("Steam Gasification of Pine Sawdust") && !lib.includes("failed"));
   await page.fill("input[aria-label='Search documents']", "steam-to-biomass ratio");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByText(/· p\. 2/).first().waitFor({ timeout: 10000 });
   check("6 hybrid search finds page 2", true);
   await page.screenshot({ path: `${OUT}/04-research.png` });

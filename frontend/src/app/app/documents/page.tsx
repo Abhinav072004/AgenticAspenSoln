@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { PageContainer } from "@/components/app-shell";
-import { Badge, ButtonLink, Card, EmptyState, Input, PageHeader, Select, Spinner } from "@/components/ui";
+import { Alert, Badge, ButtonLink, Card, EmptyState, Input, PageHeader, Select, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fileSize, timeAgo } from "@/lib/format";
 import { useDocuments } from "@/lib/hooks";
 import type { Project } from "@/lib/types";
 
 export default function DocumentsPage() {
-  const { docs, load } = useDocuments();
+  const { docs, error: docsError, load } = useDocuments();
   const [projects, setProjects] = useState<Project[]>([]);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -38,6 +38,11 @@ export default function DocumentsPage() {
         description="All your uploaded documents. Private to your account and never used for model training."
         actions={<ButtonLink href="/app/research">Upload in Research</ButtonLink>}
       />
+      {docsError && (
+        <Alert tone="error" className="mb-4">
+          {docsError}
+        </Alert>
+      )}
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by title, filename or author" className="mb-4 max-w-md" aria-label="Filter documents" />
       {docs === null ? (
         <Spinner />

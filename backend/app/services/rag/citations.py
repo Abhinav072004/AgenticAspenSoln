@@ -7,6 +7,13 @@ from .retrieval import RetrievedChunk
 
 CITE_GROUP = re.compile(r"\[(S\d+(?:\s*[,;]\s*S?\d+)*)\]")
 NUM = re.compile(r"S?(\d+)")
+# Some models (e.g. gpt-oss) cite with full-width or lenticular brackets: 【S2】, ［S2］, 〔S2〕.
+ALT_CITE = re.compile(r"[【［〔]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】］〕]")
+
+
+def normalize_citations(text: str) -> str:
+    """Rewrites alternative citation brackets to the canonical [S#] form."""
+    return ALT_CITE.sub(lambda m: f"[{m.group(1)}]", text)
 
 
 def page_label(c: RetrievedChunk) -> str:

@@ -16,3 +16,5 @@ frontend/.next/
 frontend/out/
 .env.*
 !.env.example
+.neon
+node_modules/

@@ -10,6 +10,11 @@ import type { Source } from "@/lib/types";
 
 const CITE = /\[(S\d+(?:\s*[,;]\s*S?\d+)*)\]/g;
 
+/** Rewrites citation brackets some models emit (【S2】, ［S2］, 〔S2〕) to the canonical [S2]. */
+export function normalizeCitations(md: string): string {
+  return md.replace(/[【［〔]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】］〕]/g, "[$1]");
+}
+
 /** Normalizes LaTeX delimiters many models emit: \( \) and \[ \]. */
 export function normalizeMath(md: string): string {
   return md
@@ -76,7 +81,7 @@ export const Markdown = memo(function Markdown({ content, sources, onCite }: { c
           ),
         }}
       >
-        {normalizeMath(content)}
+        {normalizeMath(normalizeCitations(content))}
       </ReactMarkdown>
     </div>
   );

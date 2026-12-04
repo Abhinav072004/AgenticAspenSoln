@@ -15,7 +15,7 @@ from app.models import Conversation, ConversationDocument, Message, UsageRecord,
 from app.services.embeddings import build_embedder
 from app.services.llm import ChatMessage, LLMError, LLMProvider
 from app.services.prompts import system_prompt
-from app.services.rag.citations import build_context, source_payload, verify_citations
+from app.services.rag.citations import build_context, normalize_citations, source_payload, verify_citations
 from app.services.rag.retrieval import RetrievedChunk, retrieve
 
 log = logging.getLogger(__name__)
@@ -118,7 +118,7 @@ async def stream_reply(
         yield sse("error", {"message": exc.public_message})
         return
 
-    answer = "".join(parts).strip()
+    answer = normalize_citations("".join(parts).strip())
     check = verify_citations(answer, len(sources))
     payload = source_payload(sources)
     citations = {
