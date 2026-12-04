@@ -6,3 +6,15 @@ logs/
 outputs/
 *.hsc
 *.bk*
+
+# ASPEN.AI
+.venv/
+*.db
+backend/storage/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+.env.*
+!.env.example
+.neon
+node_modules/

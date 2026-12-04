@@ -1,0 +1,188 @@
+"""Concrete LLM providers. All use raw HTTP (httpx) so no vendor SDK is required."""
+
+import json
+import logging
+from collections.abc import AsyncIterator
+
+import httpx
+
+from .base import LLMError, LLMProvider, StreamChunk
+
+log = logging.getLogger(__name__)
+
+
+def _http_error(provider: str, exc: Exception) -> LLMError:
+    if isinstance(exc, httpx.TimeoutException):
+        return LLMError(f"The AI model ({provider}) timed out. Please try again.", detail=repr(exc))
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (401, 403):
+            msg = f"The AI provider ({provider}) rejected the credentials."
+        elif code == 429:
+            msg = f"The AI provider ({provider}) is rate limiting requests. Please retry shortly."
+        else:
+            msg = f"The AI provider ({provider}) returned an error (HTTP {code})."
+        return LLMError(msg, detail=f"{code}: {exc.response.text[:500]}")
+    return LLMError(f"Could not reach the AI provider ({provider}).", detail=repr(exc))
+
+
+async def _iter_sse(response: httpx.Response) -> AsyncIterator[tuple[str, str]]:
+    """Yield (event, data) pairs from a text/event-stream response."""
+    event, data_lines = "message", []
+    async for line in response.aiter_lines():
+        if line == "":
+            if data_lines:
+                yield event, "\n".join(data_lines)
+            event, data_lines = "message", []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].lstrip())
+    if data_lines:
+        yield event, "\n".join(data_lines)
+
+
+async def _raise_for_status(resp: httpx.Response) -> None:
+    if resp.status_code >= 400:
+        await resp.aread()
+        resp.raise_for_status()
+
+
+class AnthropicProvider(LLMProvider):
+    name = "anthropic"
+
+    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0) -> None:
+        super().__init__(model, timeout=timeout)
+        self.api_key = api_key
+        self.base_url = (base_url or "https://api.anthropic.com").rstrip("/")
+
+    async def stream(self, system, messages, *, max_tokens, temperature):
+        body = {
+            "model": self.model,
+            "system": system,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": True,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+        }
+        headers = {
+            "x-api-key": self.api_key,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        tin = tout = 0
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                async with client.stream("POST", f"{self.base_url}/v1/messages", json=body, headers=headers) as resp:
+                    await _raise_for_status(resp)
+                    async for event, data in _iter_sse(resp):
+                        payload = json.loads(data) if data.startswith("{") else {}
+                        if event == "message_start":
+                            tin = payload.get("message", {}).get("usage", {}).get("input_tokens", 0)
+                        elif event == "content_block_delta":
+                            delta = payload.get("delta", {})
+                            if delta.get("type") == "text_delta":
+                                yield StreamChunk(text=delta.get("text", ""))
+                        elif event == "message_delta":
+                            tout = payload.get("usage", {}).get("output_tokens", tout)
+                        elif event == "error":
+                            raise LLMError("The AI provider (anthropic) reported an error.", detail=data)
+        except LLMError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - normalize every transport error
+            raise _http_error(self.name, exc) from exc
+        yield StreamChunk(done=True, tokens_in=tin, tokens_out=tout)
+
+
+class OpenAICompatProvider(LLMProvider):
+    """OpenAI Chat Completions API and compatible servers (Groq, OpenRouter, Together, vLLM, Ollama /v1)."""
+
+    name = "openai_compat"
+
+    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0) -> None:
+        super().__init__(model, timeout=timeout)
+        self.api_key = api_key
+        self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
+
+    async def stream(self, system, messages, *, max_tokens, temperature):
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "messages": [{"role": "system", "content": system}]
+            + [{"role": m.role, "content": m.content} for m in messages],
+        }
+        headers = {"content-type": "application/json"}
+        if self.api_key:
+            headers["authorization"] = f"Bearer {self.api_key}"
+        tin = tout = 0
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                async with client.stream(
+                    "POST", f"{self.base_url}/chat/completions", json=body, headers=headers
+                ) as resp:
+                    await _raise_for_status(resp)
+                    async for _event, data in _iter_sse(resp):
+                        if data.strip() == "[DONE]":
+                            break
+                        payload = json.loads(data)
+                        if payload.get("error"):
+                            raise LLMError("The AI provider returned an error.", detail=data[:500])
+                        for choice in payload.get("choices") or []:
+                            text = (choice.get("delta") or {}).get("content")
+                            if text:
+                                yield StreamChunk(text=text)
+                        usage = payload.get("usage") or {}
+                        tin = usage.get("prompt_tokens", tin) or tin
+                        tout = usage.get("completion_tokens", tout) or tout
+        except LLMError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        yield StreamChunk(done=True, tokens_in=tin, tokens_out=tout)
+
+
+class OllamaProvider(LLMProvider):
+    """Native Ollama /api/chat (local development or self-hosted)."""
+
+    name = "ollama"
+
+    def __init__(self, model: str, base_url: str = "", api_key: str = "", *, timeout: float = 300.0) -> None:
+        super().__init__(model, timeout=timeout)
+        self.base_url = (base_url or "http://localhost:11434").rstrip("/")
+        self.api_key = api_key
+
+    async def stream(self, system, messages, *, max_tokens, temperature):
+        body = {
+            "model": self.model,
+            "stream": True,
+            "think": False,  # hide reasoning traces of thinking models; answer text only
+            "options": {"temperature": temperature, "num_predict": max_tokens},
+            "messages": [{"role": "system", "content": system}]
+            + [{"role": m.role, "content": m.content} for m in messages],
+        }
+        headers = {"authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        tin = tout = 0
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                async with client.stream("POST", f"{self.base_url}/api/chat", json=body, headers=headers) as resp:
+                    await _raise_for_status(resp)
+                    async for line in resp.aiter_lines():
+                        if not line.strip():
+                            continue
+                        payload = json.loads(line)
+                        if payload.get("error"):
+                            raise LLMError("The AI provider (ollama) returned an error.", detail=line[:500])
+                        text = (payload.get("message") or {}).get("content")
+                        if text:
+                            yield StreamChunk(text=text)
+                        if payload.get("done"):
+                            tin = payload.get("prompt_eval_count", 0)
+                            tout = payload.get("eval_count", 0)
+        except LLMError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        yield StreamChunk(done=True, tokens_in=tin, tokens_out=tout)
