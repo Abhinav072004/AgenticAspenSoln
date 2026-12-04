@@ -6,6 +6,8 @@
 [![Lint](https://github.com/Abhinav072004/AgenticAspenSoln/actions/workflows/lint.yml/badge.svg)](https://github.com/Abhinav072004/AgenticAspenSoln/actions/workflows/lint.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
+**Live:** https://aspen-ai-eight.vercel.app (free tier; the API may take 30–60 s to wake after idle).
+
 ASPEN.AI connects research, engineering knowledge, verified calculations, process-simulation guidance
 and plant data analysis in one workspace for chemical, petroleum and process engineers, researchers and students.
 
@@ -58,7 +60,7 @@ npm run dev                                          # http://localhost:3000  (p
 | Provider | Settings |
 |---|---|
 | Anthropic | `LLM_PROVIDER=anthropic` `LLM_MODEL=claude-sonnet-5-5` `LLM_API_KEY=…` |
-| OpenAI-compatible (OpenAI, Groq, OpenRouter, Together, vLLM) | `LLM_PROVIDER=openai_compat` `LLM_BASE_URL=…/v1` `LLM_MODEL=…` `LLM_API_KEY=…` |
+| OpenAI-compatible (OpenAI, Groq, OpenRouter, Together, vLLM) | `LLM_PROVIDER=openai_compat` `LLM_BASE_URL=…/v1` `LLM_MODEL=…` `LLM_API_KEY=…` (production uses Groq `openai/gpt-oss-120b`) |
 | Local Ollama (free) | `LLM_PROVIDER=ollama` `LLM_MODEL=qwen3.5:4b` |
 | None | `LLM_PROVIDER=none`: the copilot says it is not configured. Everything else works. |
 
@@ -67,7 +69,7 @@ npm run dev                                          # http://localhost:3000  (p
 ## Tests
 
 ```bash
-cd backend && python -m pytest -q && ruff check app tests            # 55 tests: auth, isolation, uploads, RAG, citations, calculators, chat, analytics
+cd backend && python -m pytest -q && ruff check app tests            # 56 tests: auth, isolation, uploads, RAG, citations, calculators, chat, analytics
 TEST_DATABASE_URL=postgresql://… python -m pytest -q                   # same suite on PostgreSQL + pgvector
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 python -m pytest -q                                                    # (repo root) agentic_aspen pipeline tests
