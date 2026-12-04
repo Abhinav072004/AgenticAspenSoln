@@ -63,6 +63,23 @@ Register → log in → dashboard → new Copilot conversation → ask a ChemE q
 - [ ] OCR for scanned PDFs (opt-in): deferred; needs a Tesseract layer that doesn't fit Render's free 512 MB
 - [ ] Nested collections: deferred; projects group papers today
 
+## Phase 3 checklist: Engineering Workspace
+
+- [x] 17 new calculators (33 total) with known-answer tests:
+  - Peng–Robinson reproduces n-butane P_sat at 350 K within 3 %
+  - Antoine gives water's normal boiling point
+  - the remaining values are hand-calculated (Kremser, F factor, Gnielinski, compressor, NPV/IRR, …)
+- [x] Calculator charts (McCabe–Thiele diagram, NPV profile, CSTR series) with legend and data-table view
+- [x] Sensitivity sweep endpoint and panel for any numeric input and output
+- [x] Unit converter (21 quantities, Pint, offset temperatures, exact lbmol)
+- [x] Printable calculation report (print/PDF layout) alongside the Markdown export
+- [x] Simulation-results analysis:
+  - stream tables (CSV/XLSX, units column or units in labels, From/To rows)
+  - Aspen Plus `.rep` run messages, blocks, convergence lines and stream section (experimental)
+  - mass balances and consistency checks
+- [ ] Sketch-to-simulation in the web app: `agentic_aspen` is still CLI-only. Its agents are wired to Ollama through LangChain, so the in-app version needs a provider adapter and a vision-capable model (next milestone)
+- [ ] VLE with binary interaction parameters / mixture EOS (later)
+
 ## Conventions
 - Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.
 - Frontend: ESLint, `tsc --noEmit`, Vitest.
