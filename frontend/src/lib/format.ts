@@ -26,6 +26,7 @@ export function fileSize(bytes: number): string {
 export const MODE_LABEL: Record<string, string> = {
   general: "Engineering",
   research: "Research",
+  review: "Literature review",
   simulation: "Simulation",
   troubleshooting: "Troubleshooting",
 };

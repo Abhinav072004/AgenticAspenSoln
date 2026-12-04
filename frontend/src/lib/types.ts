@@ -1,4 +1,4 @@
-export type Mode = "general" | "research" | "simulation" | "troubleshooting";
+export type Mode = "general" | "research" | "review" | "simulation" | "troubleshooting";
 
 export interface Profile {
   user_type: string;
@@ -79,6 +79,8 @@ export interface DocumentItem {
   doi: string;
   year: number | null;
   page_count: number;
+  venue?: string;
+  metadata_source?: "pdf" | "crossref";
   summary: Record<string, string>;
   project_id: string | null;
   created_at: string;
@@ -153,4 +155,76 @@ export interface PublicConfig {
   embedding: { provider: string; model: string; semantic: boolean };
   max_upload_mb: number;
   environment: string;
+}
+
+// ----------------------------------------------------------------- research intelligence
+
+export interface TemplateField {
+  key: string;
+  label: string;
+  kind: string;
+  unit: string;
+  description: string;
+}
+
+export interface ExtractionTemplate {
+  id: string;
+  name: string;
+  description: string;
+  fields: TemplateField[];
+}
+
+export type ExtractionStatus = "queued" | "processing" | "ready" | "failed" | "interrupted" | "missing";
+export type ObservationStatus = "verified" | "partial" | "unverified" | "rejected";
+
+export interface Observation {
+  value: number | null;
+  value_max: number | null;
+  unit: string;
+  text: string;
+  conditions: string;
+  quote: string;
+  status: ObservationStatus;
+  normalized: boolean;
+  unit_note: string;
+  reported: { value: number | null; value_max: number | null; unit: string };
+  page_start?: number;
+  page_end?: number;
+  section?: string;
+  display: string;
+  page: string;
+  elided?: boolean;
+  source_corrected?: boolean;
+}
+
+export interface ExtractionItem {
+  id: string;
+  document_id: string;
+  template: string;
+  status: ExtractionStatus;
+  error: string;
+  model: string;
+  updated_at: string;
+}
+
+export interface CompareRow {
+  document_id: string;
+  title: string;
+  authors: string[];
+  year: number | null;
+  venue: string;
+  doi: string;
+  metadata_source: string;
+  status: ExtractionStatus;
+  error: string;
+  model: string;
+  stats: Partial<Record<"total" | "verified" | "partial" | "unverified" | "rejected" | "normalized" | "excerpts", number>>;
+  hidden_unverified: number;
+  cells: Record<string, Observation[]>;
+}
+
+export interface CompareTable {
+  template: ExtractionTemplate;
+  fields: { key: string; label: string; kind: string }[];
+  rows: CompareRow[];
 }

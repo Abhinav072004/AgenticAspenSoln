@@ -1,5 +1,6 @@
 """Concrete LLM providers. All use raw HTTP (httpx) so no vendor SDK is required."""
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -9,6 +10,19 @@ import httpx
 from .base import LLMError, LLMProvider, StreamChunk
 
 log = logging.getLogger(__name__)
+
+RATE_LIMIT_RETRIES = 3
+MAX_RETRY_WAIT_S = 30.0
+
+
+def retry_wait_seconds(resp: httpx.Response, attempt: int) -> float:
+    """Seconds to wait after HTTP 429: the provider's retry-after header, else exponential backoff."""
+    raw = resp.headers.get("retry-after", "")
+    try:
+        wait = float(raw)
+    except ValueError:
+        wait = 2.0 * (2**attempt)
+    return max(0.5, min(wait, MAX_RETRY_WAIT_S))
 
 
 def _http_error(provider: str, exc: Exception) -> LLMError:
@@ -99,10 +113,11 @@ class OpenAICompatProvider(LLMProvider):
 
     name = "openai_compat"
 
-    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0) -> None:
+    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0, reasoning_effort: str = "") -> None:
         super().__init__(model, timeout=timeout)
         self.api_key = api_key
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
+        self.reasoning_effort = reasoning_effort
 
     async def stream(self, system, messages, *, max_tokens, temperature):
         body = {
@@ -114,15 +129,25 @@ class OpenAICompatProvider(LLMProvider):
             "messages": [{"role": "system", "content": system}]
             + [{"role": m.role, "content": m.content} for m in messages],
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
         headers = {"content-type": "application/json"}
         if self.api_key:
             headers["authorization"] = f"Bearer {self.api_key}"
         tin = tout = 0
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                async with client.stream(
-                    "POST", f"{self.base_url}/chat/completions", json=body, headers=headers
-                ) as resp:
+                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                    req = client.build_request("POST", f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    resp = await client.send(req, stream=True)
+                    if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
+                        wait = retry_wait_seconds(resp, attempt)
+                        await resp.aclose()
+                        log.info("rate limited by %s; retrying in %.1fs", self.name, wait)
+                        await asyncio.sleep(wait)
+                        continue
+                    break
+                try:
                     await _raise_for_status(resp)
                     async for _event, data in _iter_sse(resp):
                         if data.strip() == "[DONE]":
@@ -137,6 +162,8 @@ class OpenAICompatProvider(LLMProvider):
                         usage = payload.get("usage") or {}
                         tin = usage.get("prompt_tokens", tin) or tin
                         tout = usage.get("completion_tokens", tout) or tout
+                finally:
+                    await resp.aclose()
         except LLMError:
             raise
         except Exception as exc:  # noqa: BLE001

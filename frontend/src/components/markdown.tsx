@@ -11,8 +11,15 @@ import type { Source } from "@/lib/types";
 const CITE = /\[(S\d+(?:\s*[,;]\s*S?\d+)*)\]/g;
 
 /** Rewrites citation brackets some models emit (【S2】, ［S2］, 〔S2〕) to the canonical [S2]. */
-export function normalizeCitations(md: string): string {
-  return md.replace(/[【［〔]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】］〕]/g, "[$1]");
+export function normalizeCitations(md: string, markers?: string[]): string {
+  const out = md.replace(/[【［〔]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】］〕]/g, "[$1]");
+  if (!markers?.length) return out;
+  // Bare markers ("S4", "**S1, S6**") become [S4] only when they match a retrieved source, never inside [...].
+  const valid = new Set(markers);
+  return out
+    .split(/(\[[^\]\n]*\])/)
+    .map((part, i) => (i % 2 ? part : part.replace(/(?<![\w/[])S(\d{1,3})(?![\w/\]])/g, (m, n) => (valid.has(`S${Number(n)}`) ? `[S${Number(n)}]` : m))))
+    .join("");
 }
 
 /** Normalizes LaTeX delimiters many models emit: \( \) and \[ \]. */
@@ -74,6 +81,8 @@ export const Markdown = memo(function Markdown({ content, sources, onCite }: { c
           p: ({ children }) => <p>{cite(children)}</p>,
           li: ({ children }) => <li>{cite(children)}</li>,
           td: ({ children }) => <td>{cite(children)}</td>,
+          th: ({ children }) => <th>{cite(children)}</th>,
+          strong: ({ children }) => <strong>{cite(children)}</strong>,
           a: ({ href, children }) => (
             <a href={href} target="_blank" rel="noopener noreferrer nofollow">
               {children}
@@ -81,7 +90,7 @@ export const Markdown = memo(function Markdown({ content, sources, onCite }: { c
           ),
         }}
       >
-        {normalizeMath(normalizeCitations(content))}
+        {normalizeMath(normalizeCitations(content, sources?.map((s) => s.marker)))}
       </ReactMarkdown>
     </div>
   );

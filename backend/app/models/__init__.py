@@ -199,6 +199,9 @@ class Document(Base):
     doi: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    venue: Mapped[str] = mapped_column(String(500), default="", server_default="", nullable=False)
+    # "pdf" = parsed from the file only; "crossref" = DOI metadata confirmed on Crossref
+    metadata_source: Mapped[str] = mapped_column(String(20), default="pdf", server_default="pdf", nullable=False)
     summary: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
@@ -221,6 +224,27 @@ class DocumentChunk(Base):
     token_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     embedding: Mapped[list[float] | None] = mapped_column(EmbeddingVector(), nullable=True)
     embedding_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+
+
+class Extraction(Base):
+    """Structured parameters extracted from one document with one template, each value verified against the text."""
+
+    __tablename__ = "extractions"
+    __table_args__ = (UniqueConstraint("document_id", "template", name="uq_extraction_doc_template"),)
+
+    id: Mapped[uuid.UUID] = _id()
+    owner_id: Mapped[uuid.UUID] = _owner()
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    template: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)  # queued|processing|ready|failed
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    data: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)  # {"fields": {key: [observation, ...]}, "stats": {...}}
+    provider: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 class SavedCalculation(Base):

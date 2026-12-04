@@ -41,6 +41,12 @@ const STARTERS: Record<Mode, string[]> = {
     "Extract all experimental conditions with units in a table.",
     "What limitations and future research directions do the authors report?",
   ],
+  review: [
+    "Write a literature review of the attached papers on the effect of temperature and gasifying agent on syngas quality.",
+    "Identify agreements, contradictions and research gaps across the attached papers.",
+    "Draft a related-work section comparing the methods and key results of these papers.",
+    "Which experiments or simulations would best fill the gaps in these studies?",
+  ],
   simulation: [
     "Help me model municipal solid waste and sewage sludge co-gasification in Aspen Plus.",
     "Which property method should I use for a sour-water stripper?",
@@ -165,6 +171,7 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
   const [error, setError] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [showAllDocs, setShowAllDocs] = useState(false);
   const [loadingConv, setLoadingConv] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -382,8 +389,10 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
                 <p className="mt-1 text-sm text-muted">
                   {lockMode
                     ? "Guidance for Aspen Plus, Aspen HYSYS, DWSIM, MATLAB and Python: component and property-method selection, unit operations, flowsheet setup, sensitivity analysis and convergence troubleshooting. ASPEN.AI gives guidance only and does not run your simulator."
-                    : mode === "research"
-                      ? "Attach papers with the paperclip. Answers cite the paper and page for every claim."
+                    : mode === "research" || mode === "review"
+                      ? mode === "review"
+                        ? "Attach the papers to review with the paperclip. The draft cites the paper and page for every claim; check it against the full papers."
+                        : "Attach papers with the paperclip. Answers cite the paper and page for every claim."
                       : "Answers include principles, governing equations, assumptions, units and limitations."}
                 </p>
                 <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -422,7 +431,7 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
           <div className="mx-auto max-w-3xl">
             {docIds.length > 0 && (
               <div className="mb-2 flex flex-wrap gap-1.5">
-                {docIds.map((id) => (
+                {(showAllDocs ? docIds : docIds.slice(0, 3)).map((id) => (
                   <Badge key={id} tone="accent" className="max-w-full">
                     <FileText className="size-3 shrink-0" />
                     <span className="truncate">{docTitles[id] ?? "Document"}</span>
@@ -431,6 +440,11 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
                     </button>
                   </Badge>
                 ))}
+                {docIds.length > 3 && (
+                  <button type="button" onClick={() => setShowAllDocs(!showAllDocs)} className="text-xs font-medium text-accent hover:underline">
+                    {showAllDocs ? "Show less" : `+${docIds.length - 3} more`}
+                  </button>
+                )}
               </div>
             )}
             <form

@@ -30,4 +30,9 @@ describe("normalizeCitations", () => {
     expect(normalizeCitations("rose to 54 vol%【S2】 and 61 g/kg ［S3, S6］.")).toBe("rose to 54 vol%[S2] and 61 g/kg [S3, S6].");
     expect(normalizeCitations("plain [S1] and 【note】 stay")).toBe("plain [S1] and 【note】 stay");
   });
+  it("wraps bare markers only when they match a source, never inside brackets", () => {
+    const md = "Only **S4** and S9; see [S1, S2]; | S1, S6 |; S/B = 1; S12";
+    expect(normalizeCitations(md, ["S1", "S2", "S4", "S6", "S9"])).toBe("Only **[S4]** and [S9]; see [S1, S2]; | [S1], [S6] |; S/B = 1; S12");
+    expect(normalizeCitations("S4 alone")).toBe("S4 alone");
+  });
 });

@@ -47,6 +47,22 @@ Register → log in → dashboard → new Copilot conversation → ask a ChemE q
 - [x] Browser E2E journey script (14 checks, passing locally against real Ollama)
 - [x] Production verification on public URL (E2E 14/14 on https://aspen-ai-eight.vercel.app, 2026-12-04)
 
+## Phase 2 checklist: Research Intelligence
+
+- [x] Extraction templates (gasification, catalysis & kinetics) with canonical units
+- [x] LLM extraction with verbatim quotes; deterministic verification (exact or fuzzy quote match, number in quote, wrong-excerpt correction, single-row match for shortened table quotes)
+- [x] Prompt-injection defence: instruction-like source text is rejected even when quoted exactly
+- [x] Unit normalization with Pint (K/°C, kPa/MPa/atm, fraction/%, mg–g/Nm³, kJ–MJ/Nm³, kcal/kJ per mol, h⁻¹); unconvertible units are flagged, never guessed
+- [x] Comparison table API and UI: page link per value, quote tooltip, evidence highlighted on the page, unverified values hidden by default
+- [x] Export: Markdown and CSV (long format with quote, page and verification)
+- [x] Literature-review copilot mode (more excerpts, spread across papers; structured draft with citations)
+- [x] Crossref DOI metadata enrichment (DOI only is sent; mismatching records ignored)
+- [x] Provider rate-limit handling (HTTP 429 retry with retry-after) and `LLM_REASONING_EFFORT`
+- [x] Citation normalization for bare and full-width markers
+- [x] Evaluation: 10 synthetic gasification papers with ground truth (`scripts/research_eval`)
+- [ ] OCR for scanned PDFs (opt-in): deferred; needs a Tesseract layer that doesn't fit Render's free 512 MB
+- [ ] Nested collections: deferred; projects group papers today
+
 ## Conventions
 - Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.
 - Frontend: ESLint, `tsc --noEmit`, Vitest.

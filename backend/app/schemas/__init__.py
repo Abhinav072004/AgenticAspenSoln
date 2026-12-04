@@ -96,7 +96,7 @@ class ProjectOut(ORM):
 
 # ----------------------------------------------------------------- conversations
 
-Mode = Literal["general", "research", "simulation", "troubleshooting"]
+Mode = Literal["general", "research", "review", "simulation", "troubleshooting"]
 
 
 class ConversationIn(BaseModel):
@@ -157,6 +157,8 @@ class DocumentOut(ORM):
     doi: str
     year: int | None
     page_count: int
+    venue: str = ""
+    metadata_source: str = "pdf"
     summary: dict
     project_id: uuid.UUID | None
     created_at: datetime
@@ -179,6 +181,36 @@ class SearchIn(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     document_ids: list[uuid.UUID] | None = None
     top_k: int = Field(default=8, ge=1, le=30)
+
+
+# ----------------------------------------------------------------- research intelligence
+
+
+class ExtractIn(BaseModel):
+    document_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    template: str = Field(min_length=1, max_length=40)
+    force: bool = False
+
+
+class ExtractionOut(ORM):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    template: str
+    status: str
+    error: str
+    data: dict
+    model: str
+    updated_at: datetime
+
+
+class CompareIn(BaseModel):
+    document_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    template: str = Field(min_length=1, max_length=40)
+    include_unverified: bool = False
+
+
+class CompareExportIn(CompareIn):
+    format: Literal["csv", "md"] = "md"
 
 
 # ----------------------------------------------------------------- calculators

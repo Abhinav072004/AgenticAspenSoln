@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models import Document, DocumentChunk
 from app.services.embeddings import build_embedder
+from app.services.research.metadata import apply_metadata, lookup_doi
 
 from .parsing import PDFValidationError, chunk_document, parse_pdf
 
@@ -62,6 +63,8 @@ def ingest_pdf(document_id: uuid.UUID, data: bytes) -> None:
         doc.doi = parsed.doi
         doc.year = parsed.year
         doc.page_count = parsed.page_count
+        if settings.metadata_enrichment and doc.doi:
+            apply_metadata(doc, lookup_doi(doc.doi) or {})
         doc.status, doc.error = "ready", ""
         db.commit()
         log.info("ingested document %s: %d pages, %d chunks", doc.id, parsed.page_count, len(chunks))

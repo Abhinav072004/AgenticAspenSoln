@@ -11,9 +11,27 @@ NUM = re.compile(r"S?(\d+)")
 ALT_CITE = re.compile(r"[【［〔]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】］〕]")
 
 
-def normalize_citations(text: str) -> str:
-    """Rewrites alternative citation brackets to the canonical [S#] form."""
-    return ALT_CITE.sub(lambda m: f"[{m.group(1)}]", text)
+BRACKETED = re.compile(r"(\[[^\]\n]*\])")
+BARE_MARKER = re.compile(r"(?<![\w/\[])S(\d{1,3})(?![\w/\]])")
+
+
+def normalize_citations(text: str, n_sources: int = 0) -> str:
+    """Rewrites alternative citation forms to the canonical [S#].
+
+    - 【S2】 / ［S2］ / 〔S2〕 → [S2]
+    - bare markers such as "S4" or "**S1, S6**" → [S4], [S1], [S6], but only when 1 ≤ # ≤ n_sources and
+      never inside an existing [...] group (so "[S1, S2]" and "[1]" stay unchanged).
+    """
+    text = ALT_CITE.sub(lambda m: f"[{m.group(1)}]", text)
+    if n_sources <= 0:
+        return text
+
+    def bare(m: re.Match) -> str:
+        n = int(m.group(1))
+        return f"[S{n}]" if 1 <= n <= n_sources else m.group(0)
+
+    parts = BRACKETED.split(text)
+    return "".join(p if i % 2 else BARE_MARKER.sub(bare, p) for i, p in enumerate(parts))
 
 
 def page_label(c: RetrievedChunk) -> str:
