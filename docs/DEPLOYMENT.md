@@ -10,6 +10,17 @@ Target MVP topology. Every service has a free tier.
 | LLM | **Anthropic** API, or any OpenAI-compatible provider (Groq, OpenRouter, …) | Set by env vars. No code change needed. |
 | Files (optional) | Cloudflare R2 / S3 | Render's free disk is ephemeral. Extracted text lives in Postgres, so RAG keeps working without it. Only the "Open PDF" link needs persistent storage. |
 
+## Current production deployment (verified 2026-12-04)
+
+| Component | Where | Notes |
+|---|---|---|
+| Web app | https://aspen-ai-eight.vercel.app | Vercel project `aspen-ai`, deployed with the CLI from `frontend/` (`vercel deploy --prod`). Git auto-deploy is not connected yet. |
+| API | https://aspen-ai-api-sw0h.onrender.com (`/api/health`) | Render service `aspen-ai-api`, free plan, Ohio region, auto-deploys from `feature/aspen-ai-mvp`. |
+| Database | Neon project `aspen-ai`, branch `production` (us-east-2) | Postgres with pgvector 0.8.7. Linked locally with `neon init`; `neon.ts` holds the branch policy. |
+| LLM | Groq `openai/gpt-oss-120b` (`LLM_PROVIDER=openai_compat`) | Free tier. Answers stream in about 1–3 s. |
+
+Verification: `/api/health` returns `database: ok` both directly and through the Vercel proxy. CORS allows only the Vercel origin. The browser E2E (`scripts/e2e/journey.mjs`) passes 14/14 against the public URL. Test accounts were deleted afterwards.
+
 ## 1. Database (Neon)
 1. Create a project at neon.tech, region close to the Render region.
 2. Copy the connection string (`postgresql://…?sslmode=require`).

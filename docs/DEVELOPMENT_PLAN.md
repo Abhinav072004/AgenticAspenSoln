@@ -43,9 +43,9 @@ Register → log in → dashboard → new Copilot conversation → ask a ChemE q
 ### DevOps
 - [x] Dockerfiles (backend, frontend), docker-compose (Postgres+pgvector)
 - [x] GitHub Actions: backend lint/tests, frontend lint/typecheck/tests/build, agentic_aspen tests
-- [ ] Deploy: Neon + Render + Vercel (needs founder accounts/keys; see docs/DEPLOYMENT.md)
+- [x] Deploy: Neon + Render + Vercel (2026-12-04; see docs/DEPLOYMENT.md)
 - [x] Browser E2E journey script (14 checks, passing locally against real Ollama)
-- [ ] Production verification on public URL
+- [x] Production verification on public URL (E2E 14/14 on https://aspen-ai-eight.vercel.app, 2026-12-04)
 
 ## Conventions
 - Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.

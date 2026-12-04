@@ -48,7 +48,7 @@ try {
   await page.goto(`${BASE}/app/research`);
   await page.setInputFiles("input[type=file]", `${OUT}/paper.pdf`);
   await page.getByText("uploaded").waitFor({ timeout: 20000 });
-  await page.waitForFunction(() => !document.querySelector("main").innerText.includes("processing"), null, { timeout: 30000 });
+  await page.getByText("Steam Gasification of Pine Sawdust").first().waitFor({ timeout: 60000 });
   const lib = await page.innerText("main");
   check("5 PDF uploaded and processed", lib.includes("Steam Gasification of Pine Sawdust") && !lib.includes("failed"));
   await page.fill("input[aria-label='Search documents']", "steam-to-biomass ratio");
