@@ -1,6 +1,6 @@
 "use client";
 
-import { Calculator, Search } from "lucide-react";
+import { ArrowLeftRight, Calculator, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -28,11 +28,17 @@ export default function CalculatorsPage() {
         icon={<Calculator className="size-6 text-accent" />}
         title="Engineering Calculators"
         description="Deterministic, unit-aware calculations with equations, step-by-step solutions, assumptions and warnings. Results never come from the LLM."
+        actions={
+          <Link href="/app/calculators/units" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+            <ArrowLeftRight className="size-4" /> Unit converter
+          </Link>
+        }
       />
-      <div className="relative mb-6 max-w-md">
+      <div className="relative mb-2 max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search calculators (e.g. heat exchanger, reactor)" className="pl-9" aria-label="Search calculators" />
       </div>
+      {calcs && <p className="mb-6 text-xs text-muted">{calcs.length} calculators</p>}
       {!calcs ? (
         <Spinner />
       ) : (

@@ -220,6 +220,21 @@ class CalcRunIn(BaseModel):
     inputs: dict[str, Any]
 
 
+class SweepIn(BaseModel):
+    inputs: dict[str, Any] = Field(default_factory=dict)
+    vary: str = Field(min_length=1, max_length=40)
+    start: float
+    stop: float
+    unit: str = Field(default="", max_length=40)
+    points: int = Field(default=21, ge=2, le=41)
+
+
+class UnitConvertIn(BaseModel):
+    value: float
+    from_unit: str = Field(min_length=1, max_length=40)
+    to_unit: str = Field(min_length=1, max_length=40)
+
+
 class CalcSaveIn(BaseModel):
     calculator_id: str = Field(max_length=80)
     title: str = Field(default="", max_length=200)

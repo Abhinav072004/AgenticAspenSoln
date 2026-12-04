@@ -128,6 +128,7 @@ export interface CalcResult {
   outputs: CalcOutput[];
   steps: { text: string; latex: string }[];
   warnings: string[];
+  charts?: import("@/components/calc-chart").ChartSpec[];
   equations: string[];
   assumptions: string[];
   level: string;

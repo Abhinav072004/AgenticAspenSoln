@@ -95,8 +95,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = NAV.find((n) => isActive(pathname, n.href));
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
+    <div className="flex h-dvh overflow-hidden print:block print:h-auto print:overflow-visible">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block print:hidden">
         <Sidebar />
       </aside>
 
@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 lg:hidden">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 lg:hidden print:hidden">
           <button onClick={() => setOpen(true)} aria-label="Open menu" className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-surface-2">
             <Menu className="size-5" />
           </button>
@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">{children}</main>
       </div>
     </div>
   );
