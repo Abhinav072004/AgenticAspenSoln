@@ -23,7 +23,7 @@ interface Hit {
 
 export default function ResearchPage() {
   const { config } = useAuth();
-  const { docs, load } = useDocuments();
+  const { docs, error: docsError, load } = useDocuments();
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -34,10 +34,12 @@ export default function ResearchPage() {
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
+    // Copy first: clearing the input below empties the live FileList.
+    const list = Array.from(files);
     setUploading(true);
     setMsg(null);
     const errors: string[] = [];
-    for (const f of Array.from(files)) {
+    for (const f of list) {
       const form = new FormData();
       form.append("file", f);
       try {
@@ -48,7 +50,7 @@ export default function ResearchPage() {
     }
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
-    setMsg(errors.length ? { tone: "error", text: errors.join(" · ") } : { tone: "success", text: `${files.length} file(s) uploaded. Processing usually takes a few seconds.` });
+    setMsg(errors.length ? { tone: "error", text: errors.join(" · ") } : { tone: "success", text: `${list.length} file(s) uploaded. Processing usually takes a few seconds.` });
     load();
   }
 
@@ -89,6 +91,11 @@ export default function ResearchPage() {
         }
       />
 
+      {docsError && (
+        <Alert tone="error" className="mb-4">
+          {docsError}
+        </Alert>
+      )}
       {msg && (
         <Alert tone={msg.tone} className="mb-4">
           {msg.text}

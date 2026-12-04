@@ -146,3 +146,12 @@ def test_delete_document_cascades_chunks(user_client):
     doc_id = upload(user_client, make_pdf(GASIFICATION_PDF_PAGES)).json()["id"]
     assert user_client.delete(f"/api/documents/{doc_id}").status_code == 204
     assert user_client.post("/api/documents/search", json={"query": "hydrogen"}).json()["results"] == []
+
+
+def test_normalize_alternative_citation_brackets():
+    from app.services.rag.citations import normalize_citations
+
+    text = "H2 rose to 54 vol%【S2】 and plateaued ［S3, S6］; 【note】 untouched [S1]."
+    out = normalize_citations(text)
+    assert out == "H2 rose to 54 vol%[S2] and plateaued [S3, S6]; 【note】 untouched [S1]."
+    assert verify_citations(out, 6).used == ["S2", "S3", "S6", "S1"]
