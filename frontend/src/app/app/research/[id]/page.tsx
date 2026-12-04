@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, MessageSquareText, Sparkles } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ExternalLink, MessageSquareText, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -19,6 +19,32 @@ interface Chunk {
   text: string;
 }
 
+/** Highlights the quoted evidence (or each part of a "..."-shortened quote) inside a chunk. */
+function Highlighted({ text, quote }: { text: string; quote: string }) {
+  const parts = quote
+    .split(/\s*(?:\.\.\.|…)\s*/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 3);
+  if (!parts.length) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const ranges: [number, number][] = [];
+  for (const p of parts) {
+    const i = lower.indexOf(p.toLowerCase());
+    if (i >= 0) ranges.push([i, i + p.length]);
+  }
+  if (!ranges.length) return <>{text}</>;
+  ranges.sort((a, b) => a[0] - b[0]);
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  ranges.forEach(([a, b], k) => {
+    if (a < last) return;
+    out.push(text.slice(last, a), <mark key={k} className="rounded bg-yellow-200 px-0.5 text-inherit dark:bg-yellow-500/30">{text.slice(a, b)}</mark>);
+    last = b;
+  });
+  out.push(text.slice(last));
+  return <>{out}</>;
+}
+
 const SUMMARY_FIELDS: [string, string][] = [
   ["objective", "Objective"],
   ["feedstock_or_system", "Feedstock / system"],
@@ -33,13 +59,16 @@ const SUMMARY_FIELDS: [string, string][] = [
 
 function DocumentDetail() {
   const { id } = useParams<{ id: string }>();
-  const initialPage = Number(useSearchParams().get("page") || 1);
+  const search = useSearchParams();
+  const initialPage = Number(search.get("page") || 1);
+  const highlight = search.get("hl") || "";
   const [doc, setDoc] = useState<DocumentItem | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(initialPage);
   const [chunks, setChunks] = useState<Chunk[] | null>(null);
   const [summarizing, setSummarizing] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [enriching, setEnriching] = useState(false);
 
   const load = useCallback(() => {
     api<DocumentItem>(`/documents/${id}`)
@@ -75,6 +104,18 @@ function DocumentDetail() {
     }
   }
 
+  async function enrich() {
+    setEnriching(true);
+    setError("");
+    try {
+      setDoc(await api<DocumentItem>(`/research/documents/${id}/enrich`, { method: "POST" }));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Metadata lookup failed");
+    } finally {
+      setEnriching(false);
+    }
+  }
+
   async function setProject(pid: string) {
     setDoc(await api<DocumentItem>(`/documents/${id}`, { method: "PATCH", json: { project_id: pid || null } }));
   }
@@ -95,6 +136,7 @@ function DocumentDetail() {
           <p className="mt-1 text-sm text-muted">
             {doc.authors.join(", ") || "Authors not detected"}
             {doc.year ? ` · ${doc.year}` : ""}
+            {doc.venue ? ` · ${doc.venue}` : ""}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
             <Badge tone={doc.status === "ready" ? "success" : doc.status === "failed" ? "danger" : "warning"}>{doc.status}</Badge>
@@ -105,6 +147,18 @@ function DocumentDetail() {
               <a className="text-accent hover:underline" href={`https://doi.org/${doc.doi}`} target="_blank" rel="noopener noreferrer">
                 · DOI {doc.doi}
               </a>
+            )}
+            {doc.metadata_source === "crossref" ? (
+              <span className="inline-flex items-center gap-1 text-success" title="Title, authors, year and venue confirmed from the DOI record on Crossref">
+                <BadgeCheck className="size-3.5" /> Metadata from Crossref
+              </span>
+            ) : (
+              doc.doi &&
+              doc.status === "ready" && (
+                <Button size="sm" variant="ghost" onClick={enrich} loading={enriching} title="Looks up the DOI on Crossref (only the DOI is sent)">
+                  <Search className="size-3.5" /> Look up metadata
+                </Button>
+              )
             )}
           </div>
         </div>
@@ -194,7 +248,7 @@ function DocumentDetail() {
                 {chunks.map((c) => (
                   <div key={c.chunk_index} className="rounded-lg bg-surface-2/60 p-3 text-sm leading-relaxed">
                     {c.section && <p className="mb-1 text-xs font-medium text-accent">{c.section}</p>}
-                    {c.text}
+                    {highlight ? <Highlighted text={c.text} quote={highlight} /> : c.text}
                   </div>
                 ))}
               </div>

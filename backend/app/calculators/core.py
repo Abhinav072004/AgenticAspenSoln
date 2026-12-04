@@ -51,6 +51,7 @@ class Calc:
     steps: list[dict] = field(default_factory=list)
     outputs: list[dict] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    charts: list[dict] = field(default_factory=list)
 
     def step(self, text: str, latex: str = "") -> None:
         self.steps.append({"text": text, "latex": latex})
@@ -62,6 +63,10 @@ class Calc:
 
     def warn(self, msg: str) -> None:
         self.warnings.append(msg)
+
+    def chart(self, title: str, x_label: str, y_label: str, series: list[dict], *, square: bool = False) -> None:
+        """series: [{"name": str, "kind": "line" | "step" | "points" | "reference", "points": [[x, y], ...]}]"""
+        self.charts.append({"title": title, "x_label": x_label, "y_label": y_label, "series": series, "square": square})
 
 
 @dataclass(frozen=True)
@@ -163,6 +168,7 @@ def run(calc: Calculator, raw: dict[str, Any]) -> dict:
         "outputs": c.outputs,
         "steps": c.steps,
         "warnings": c.warnings,
+        "charts": c.charts,
         "equations": list(calc.equations),
         "assumptions": list(calc.assumptions),
         "level": calc.level,

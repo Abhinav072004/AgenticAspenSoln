@@ -23,7 +23,7 @@ def build_llm(settings: Settings) -> LLMProvider:
             raise LLMNotConfigured()
         return AnthropicProvider(model, settings.llm_api_key, settings.llm_base_url, timeout=timeout)
     if provider == "openai_compat":
-        return OpenAICompatProvider(model, settings.llm_api_key, settings.llm_base_url, timeout=timeout)
+        return OpenAICompatProvider(model, settings.llm_api_key, settings.llm_base_url, timeout=timeout, reasoning_effort=settings.llm_reasoning_effort)
     if provider == "ollama":
         return OllamaProvider(model, settings.llm_base_url, settings.llm_api_key, timeout=max(timeout, 300.0))
     raise LLMNotConfigured()

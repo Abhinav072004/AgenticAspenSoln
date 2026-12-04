@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Microscope, Search, Trash2, UploadCloud } from "lucide-react";
+import { FileText, Microscope, Search, Table2, Trash2, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -84,6 +84,9 @@ export default function ResearchPage() {
         actions={
           <>
             <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+            <Link href="/app/research/compare" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+              <Table2 className="size-4" /> Compare papers
+            </Link>
             <Button onClick={() => fileRef.current?.click()} loading={uploading}>
               <UploadCloud className="size-4" /> Upload PDFs
             </Button>
@@ -200,8 +203,13 @@ export default function ResearchPage() {
 function CompareButton({ ids }: { ids: string[] }) {
   const q = "Compare these papers: objectives, feedstock/system, methodology, key operating conditions (with units) and main results. Use a comparison table with citations, then explain any inconsistencies.";
   return (
-    <Link href={`/app/copilot?mode=research&docs=${ids.join(",")}&q=${encodeURIComponent(q)}`} className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-white dark:text-[#04181a]">
-      Compare {ids.length} papers
-    </Link>
+    <>
+      <Link href={`/app/copilot?mode=research&docs=${ids.join(",")}&q=${encodeURIComponent(q)}`} className="text-sm font-medium text-accent hover:underline">
+        Ask copilot
+      </Link>
+      <Link href={`/app/research/compare?docs=${ids.slice(0, 20).join(",")}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-white dark:text-[#04181a]">
+        <Table2 className="size-3.5" /> Compare {ids.length} papers
+      </Link>
+    </>
   );
 }

@@ -56,7 +56,7 @@ Documents that ground a conversation.
 `id`, `owner_id` FK CASCADE (indexed), `project_id` FK SET NULL, `filename`, `content_type`,
 `size_bytes`, `sha256` (indexed with owner), `storage_key`, `status` (processing | ready | failed),
 `error`, `title`, `authors` JSON, `abstract`, `keywords` JSON, `doi`, `year`, `page_count`,
-`summary` JSON (structured AI summary: objective, methodology, conditions, parameters,
+`venue`, `metadata_source` (pdf | crossref; Phase 2), `summary` JSON (structured AI summary: objective, methodology, conditions, parameters,
 results, conclusions, limitations, future work), `created_at`, `updated_at`.
 
 ### document_chunks
@@ -77,12 +77,21 @@ Unique (document_id, chunk_index).
 `id`, `user_id` FK SET NULL (nullable), `action`, `resource_type`, `resource_id`, `ip`,
 `details` JSON, `created_at` (indexed).
 
+## Phase 2 tables (implemented, migration 0002)
+
+### extractions
+`id`, `owner_id` FK CASCADE (indexed), `document_id` FK CASCADE (indexed), `template` (e.g. gasification),
+`status` (queued | processing | ready | failed), `error`, `data` JSON, `provider`, `model`, `created_at`, `updated_at`.
+Unique on (`document_id`, `template`). `data.fields[key]` is a list of observations: normalized `value`/`value_max`/`unit`,
+the `reported` value and unit, `text`, `conditions`, verbatim `quote`, `page_start`/`page_end`/`section`/`chunk_id`, and
+`status` (verified | partial | unverified | rejected). `data.stats` holds counts. A queued or processing row that has not been updated
+for 10 minutes is reported as `interrupted` (for example after a free-tier restart) and can be re-run.
+
 ## Planned tables
 
 | Phase | Table | Purpose |
 |---|---|---|
-| 2 | `collections`, `collection_documents` | Research collections inside projects |
-| 2 | `document_extractions` | Structured per-paper parameter extraction (T, S/B, yields, units, page) |
+| later | `collections`, `collection_documents` | Nested collections. Projects already group papers, so this is deferred until it's needed |
 | 3 | `datasets` | Uploaded process-data files with column metadata |
 | 5 | `agent_runs`, `agent_steps` | Orchestrator traces |
 | 6 | `subscription_plans`, `subscriptions`, `payments`, `api_keys` | SaaS billing and API access |

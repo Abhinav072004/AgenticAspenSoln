@@ -26,6 +26,7 @@ export function fileSize(bytes: number): string {
 export const MODE_LABEL: Record<string, string> = {
   general: "Engineering",
   research: "Research",
+  review: "Literature review",
   simulation: "Simulation",
   troubleshooting: "Troubleshooting",
 };
@@ -39,5 +40,17 @@ export function unitLabel(u: string): string {
     "ft^2": "ft²", "m^2/s": "m²/s", "cm^2/s": "cm²/s", "mol/m^3": "mol/m³", "kmol/m^3": "kmol/m³", "1/s": "s⁻¹",
     "1/min": "min⁻¹", "1/h": "h⁻¹", inch: "in",
   };
-  return map[u] ?? u;
+  if (map[u]) return map[u];
+  return u
+    .replace(/\^2/g, "²")
+    .replace(/\^3/g, "³")
+    .replace(/\*/g, "·")
+    .replace(/degR/g, "°R")
+    .replace(/degF/g, "°F")
+    .replace(/degC/g, "°C")
+    .replace(/inch_Hg/g, "inHg")
+    .replace(/oil_barrel/g, "bbl")
+    .replace(/ton_of_refrigeration/g, "TR")
+    .replace(/imperial_gallon/g, "imp gal")
+    .replace(/_/g, " ");
 }

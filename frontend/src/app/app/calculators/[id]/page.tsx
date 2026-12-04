@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowLeft, Download, Play, Save } from "lucide-react";
+import { ArrowLeft, Download, Play, Printer, Save } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { PageContainer } from "@/components/app-shell";
+import { CalcChart } from "@/components/calc-chart";
+import { SweepPanel } from "@/components/sweep-panel";
 import { Tex } from "@/components/tex";
 import { Alert, Badge, Button, Card, Input, Label, Select, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -124,7 +126,7 @@ function CalculatorView() {
 
   return (
     <PageContainer wide>
-      <Link href="/app/calculators" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
+      <Link href="/app/calculators" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-text print:hidden">
         <ArrowLeft className="size-4" /> All calculators
       </Link>
       <div className="mb-6">
@@ -134,10 +136,11 @@ function CalculatorView() {
           <Badge tone={spec.level === "screening" ? "warning" : "accent"}>{spec.level === "screening" ? "Screening-level" : "Educational / idealized"}</Badge>
         </div>
         <p className="mt-1 text-sm text-muted">{spec.description}</p>
+        <p className="mt-1 hidden text-xs text-muted print:block">ASPEN.AI calculation report · {new Date().toLocaleString()}{title ? ` · ${title}` : ""}</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="p-4 lg:col-span-2">
+        <Card className="p-4 lg:col-span-2 print:break-inside-avoid">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -182,7 +185,7 @@ function CalculatorView() {
                 {f.help && <p className="mt-1 text-xs text-muted">{f.help}</p>}
               </div>
             ))}
-            <Button type="submit" className="w-full" loading={running}>
+            <Button type="submit" className="w-full print:hidden" loading={running}>
               <Play className="size-4" /> Calculate
             </Button>
           </form>
@@ -222,6 +225,11 @@ function CalculatorView() {
                   </tbody>
                 </table>
               </Card>
+              {(result.charts ?? []).map((ch) => (
+                <Card key={ch.title} className="p-4 print:break-inside-avoid">
+                  <CalcChart chart={ch} />
+                </Card>
+              ))}
               <Card className="p-4">
                 <h2 className="mb-3 text-sm font-semibold">Step-by-step solution</h2>
                 <ol className="space-y-3">
@@ -263,7 +271,8 @@ function CalculatorView() {
                   )}
                 </Card>
               </div>
-              <Card className="p-4">
+              <SweepPanel spec={spec} payload={toPayload(spec, form)} form={form} />
+              <Card className="p-4 print:hidden">
                 <h2 className="mb-3 text-sm font-semibold">Save & export</h2>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Title (e.g. E-101 ${spec.name})`} maxLength={200} aria-label="Calculation title" />
@@ -279,7 +288,10 @@ function CalculatorView() {
                     <Save className="size-4" /> Save
                   </Button>
                   <Button variant="secondary" onClick={download}>
-                    <Download className="size-4" /> Report
+                    <Download className="size-4" /> Markdown
+                  </Button>
+                  <Button variant="secondary" onClick={() => window.print()}>
+                    <Printer className="size-4" /> Print / PDF
                   </Button>
                 </div>
                 {savedMsg && <p className="mt-2 text-sm text-success">{savedMsg}</p>}

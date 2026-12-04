@@ -37,11 +37,22 @@ def build_history(conv: Conversation, turns: int) -> list[ChatMessage]:
     return [ChatMessage(m.role, m.content) for m in msgs[-2 * turns :]]
 
 
-def _retrieve_sync(owner_id: uuid.UUID, query: str, doc_ids: list[uuid.UUID]) -> list[RetrievedChunk]:
+REVIEW_MAX_SOURCES = 14  # keeps a multi-paper review prompt within small free-tier rate limits
+
+
+def retrieval_k(mode: str, n_docs: int, default: int) -> int:
+    """A literature review needs evidence from every attached paper, so it retrieves more excerpts."""
+    if mode == "review":
+        return max(default, min(REVIEW_MAX_SOURCES, 2 * n_docs + 2))
+    return default
+
+
+def _retrieve_sync(owner_id: uuid.UUID, query: str, doc_ids: list[uuid.UUID], mode: str = "general") -> list[RetrievedChunk]:
     s = get_settings()
     db = SessionLocal()
     try:
-        return retrieve(db, owner_id=owner_id, query=query, document_ids=doc_ids, embedder=build_embedder(s), top_k=s.retrieval_top_k)
+        k = retrieval_k(mode, len(doc_ids), s.retrieval_top_k)
+        return retrieve(db, owner_id=owner_id, query=query, document_ids=doc_ids, embedder=build_embedder(s), top_k=k)
     finally:
         db.close()
 
@@ -82,7 +93,7 @@ async def stream_reply(
     sources: list[RetrievedChunk] = []
     if doc_ids:
         try:
-            sources = await run_in_threadpool(_retrieve_sync, owner_id, user_text, doc_ids)
+            sources = await run_in_threadpool(_retrieve_sync, owner_id, user_text, doc_ids, mode)
         except Exception:  # noqa: BLE001
             log.exception("retrieval failed")
             yield sse("error", {"message": "Document retrieval failed. Please try again."})
@@ -118,7 +129,7 @@ async def stream_reply(
         yield sse("error", {"message": exc.public_message})
         return
 
-    answer = normalize_citations("".join(parts).strip())
+    answer = normalize_citations("".join(parts).strip(), len(sources))
     check = verify_citations(answer, len(sources))
     payload = source_payload(sources)
     citations = {

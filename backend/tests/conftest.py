@@ -14,6 +14,7 @@ os.environ.update(
         "RATE_LIMIT_AUTH_PER_MIN": "1000",
         "RATE_LIMIT_CHAT_PER_MIN": "1000",
         "RATE_LIMIT_UPLOAD_PER_MIN": "1000",
+        "METADATA_ENRICHMENT": "false",  # no network calls in tests
     }
 )
 

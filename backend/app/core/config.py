@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.2
     llm_timeout_seconds: float = 120.0
     llm_history_turns: int = 10
+    # openai_compat only: "low" | "medium" | "high" for reasoning models such as gpt-oss (empty = provider default)
+    llm_reasoning_effort: str = ""
 
     # Embeddings
     embedding_provider: Literal["hash", "openai_compat", "ollama"] = "hash"
@@ -56,6 +58,11 @@ class Settings(BaseSettings):
     chunk_size_chars: int = 1400
     chunk_overlap_chars: int = 200
     retrieval_top_k: int = 8
+
+    # Research intelligence
+    research_context_chars: int = 9000  # excerpt budget per paper for parameter extraction
+    metadata_enrichment: bool = True  # look up DOI metadata on Crossref (public, authorized API)
+    crossref_base_url: str = "https://api.crossref.org"
 
     # Rate limits (requests per minute)
     rate_limit_auth_per_min: int = 10

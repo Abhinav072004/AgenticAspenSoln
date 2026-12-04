@@ -96,7 +96,7 @@ class ProjectOut(ORM):
 
 # ----------------------------------------------------------------- conversations
 
-Mode = Literal["general", "research", "simulation", "troubleshooting"]
+Mode = Literal["general", "research", "review", "simulation", "troubleshooting"]
 
 
 class ConversationIn(BaseModel):
@@ -157,6 +157,8 @@ class DocumentOut(ORM):
     doi: str
     year: int | None
     page_count: int
+    venue: str = ""
+    metadata_source: str = "pdf"
     summary: dict
     project_id: uuid.UUID | None
     created_at: datetime
@@ -181,11 +183,56 @@ class SearchIn(BaseModel):
     top_k: int = Field(default=8, ge=1, le=30)
 
 
+# ----------------------------------------------------------------- research intelligence
+
+
+class ExtractIn(BaseModel):
+    document_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    template: str = Field(min_length=1, max_length=40)
+    force: bool = False
+
+
+class ExtractionOut(ORM):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    template: str
+    status: str
+    error: str
+    data: dict
+    model: str
+    updated_at: datetime
+
+
+class CompareIn(BaseModel):
+    document_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    template: str = Field(min_length=1, max_length=40)
+    include_unverified: bool = False
+
+
+class CompareExportIn(CompareIn):
+    format: Literal["csv", "md"] = "md"
+
+
 # ----------------------------------------------------------------- calculators
 
 
 class CalcRunIn(BaseModel):
     inputs: dict[str, Any]
+
+
+class SweepIn(BaseModel):
+    inputs: dict[str, Any] = Field(default_factory=dict)
+    vary: str = Field(min_length=1, max_length=40)
+    start: float
+    stop: float
+    unit: str = Field(default="", max_length=40)
+    points: int = Field(default=21, ge=2, le=41)
+
+
+class UnitConvertIn(BaseModel):
+    value: float
+    from_unit: str = Field(min_length=1, max_length=40)
+    to_unit: str = Field(min_length=1, max_length=40)
 
 
 class CalcSaveIn(BaseModel):
