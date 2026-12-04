@@ -77,12 +77,12 @@ async def run(body: AgentRunIn, request: Request, user: User = Depends(get_curre
                 content=final["answer"],
                 citations={**final["citations"], "trace": final["trace"], "ungrounded_numbers": final["ungrounded_numbers"]},
                 provider=llm.name,
-                model=llm.model,
+                model=llm.last_model,
                 tokens_in=final["usage"]["tokens_in"],
                 tokens_out=final["usage"]["tokens_out"],
             )
             sdb.add(msg)
-            sdb.add(UsageRecord(user_id=owner, kind="agent", provider=llm.name, model=llm.model, tokens_in=final["usage"]["tokens_in"], tokens_out=final["usage"]["tokens_out"]))
+            sdb.add(UsageRecord(user_id=owner, kind="agent", provider=llm.name, model=llm.last_model, tokens_in=final["usage"]["tokens_in"], tokens_out=final["usage"]["tokens_out"]))
             c = sdb.get(Conversation, conv_id)
             if c is not None:
                 c.updated_at = utcnow()

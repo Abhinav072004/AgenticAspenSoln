@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     llm_history_turns: int = 10
     # openai_compat only: "low" | "medium" | "high" for reasoning models such as gpt-oss (empty = provider default)
     llm_reasoning_effort: str = ""
+    # openai_compat only: model to use when the primary model's quota is exhausted (e.g. Groq daily token limit)
+    llm_fallback_model: str = ""
 
     # Embeddings
     embedding_provider: Literal["hash", "openai_compat", "ollama"] = "hash"

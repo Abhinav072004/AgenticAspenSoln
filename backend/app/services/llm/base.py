@@ -67,6 +67,7 @@ class LLMProvider(ABC):
 
     def __init__(self, model: str, *, timeout: float = 120.0) -> None:
         self.model = model
+        self.last_model = model  # model that actually served the last request (differs after a fallback)
         self.timeout = timeout
 
     @abstractmethod
@@ -95,4 +96,4 @@ class LLMProvider(ABC):
                 parts.append(chunk.text)
             if chunk.done:
                 tin, tout = chunk.tokens_in, chunk.tokens_out
-        return LLMResult("".join(parts), self.name, self.model, tin, tout)
+        return LLMResult("".join(parts), self.name, self.last_model, tin, tout)

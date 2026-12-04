@@ -113,11 +113,25 @@ class OpenAICompatProvider(LLMProvider):
 
     name = "openai_compat"
 
-    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0, reasoning_effort: str = "") -> None:
+    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0, reasoning_effort: str = "", fallback_model: str = "") -> None:
         super().__init__(model, timeout=timeout)
         self.api_key = api_key
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.reasoning_effort = reasoning_effort
+        self.fallback_model = fallback_model
+
+    def _fallback(self, body: dict, status: int, text: str, retry_after: float) -> bool:
+        """Switches the request to the fallback model when the primary model's quota is exhausted
+        (daily limit, or a wait longer than a minute). Returns True when the request should be retried."""
+        if status != 429 or not self.fallback_model or body.get("model") == self.fallback_model:
+            return False
+        if "per day" in text.lower() or "(tpd)" in text.lower() or retry_after > 60:
+            log.warning("%s quota exhausted for %s; falling back to %s", self.name, body.get("model"), self.fallback_model)
+            body["model"] = self.fallback_model
+            if "gpt-oss" not in self.fallback_model:
+                body.pop("reasoning_effort", None)  # only reasoning models accept it
+            return True
+        return False
 
     native_tools = True
 
@@ -145,8 +159,10 @@ class OpenAICompatProvider(LLMProvider):
             headers["authorization"] = f"Bearer {self.api_key}"
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                for attempt in range(RATE_LIMIT_RETRIES + 2):
                     resp = await client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if self._fallback(body, resp.status_code, resp.text, float(resp.headers.get("retry-after") or 0)):
+                        continue
                     if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
                         wait = retry_wait_seconds(resp, attempt)
                         log.info("rate limited by %s; retrying in %.1fs", self.name, wait)
@@ -155,6 +171,7 @@ class OpenAICompatProvider(LLMProvider):
                     break
                 resp.raise_for_status()
                 data = resp.json()
+                self.last_model = body["model"]
         except Exception as exc:  # noqa: BLE001
             raise _http_error(self.name, exc) from exc
         if data.get("error"):
@@ -190,9 +207,14 @@ class OpenAICompatProvider(LLMProvider):
         tin = tout = 0
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                for attempt in range(RATE_LIMIT_RETRIES + 2):
                     req = client.build_request("POST", f"{self.base_url}/chat/completions", json=body, headers=headers)
                     resp = await client.send(req, stream=True)
+                    if resp.status_code == 429:
+                        await resp.aread()
+                        if self._fallback(body, 429, resp.text, float(resp.headers.get("retry-after") or 0)):
+                            await resp.aclose()
+                            continue
                     if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
                         wait = retry_wait_seconds(resp, attempt)
                         await resp.aclose()
@@ -202,6 +224,7 @@ class OpenAICompatProvider(LLMProvider):
                     break
                 try:
                     await _raise_for_status(resp)
+                    self.last_model = body["model"]
                     async for _event, data in _iter_sse(resp):
                         if data.strip() == "[DONE]":
                             break

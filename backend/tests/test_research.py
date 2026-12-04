@@ -338,3 +338,24 @@ def test_openai_compat_retries_after_429(monkeypatch):
     p = OpenAICompatProvider("m", "k", "https://example.invalid/v1", reasoning_effort="low")
     res = asyncio.run(p.complete("sys", [], max_tokens=5, temperature=0))
     assert res.text == "ok" and calls["n"] == 2
+
+
+def test_quota_fallback_switches_model(monkeypatch):
+    """When the primary model's daily quota is exhausted (HTTP 429, TPD), the request is retried on the fallback model."""
+    models = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        models.append(body["model"])
+        if body["model"] == "big":
+            return httpx.Response(429, headers={"retry-after": "193"}, json={"error": {"message": "Rate limit reached on tokens per day (TPD): Limit 200000"}})
+        sse = 'data: {"choices":[{"delta":{"content":"ok"}}]}\n\ndata: [DONE]\n\n'
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, text=sse)
+
+    import app.services.llm.providers as prov
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(prov.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    p = OpenAICompatProvider("big", "k", "https://example.invalid/v1", fallback_model="small")
+    res = asyncio.run(p.complete("sys", [], max_tokens=5, temperature=0))
+    assert res.text == "ok" and models == ["big", "small"] and res.model == "small" and p.last_model == "small"
