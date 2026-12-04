@@ -80,6 +80,31 @@ Register → log in → dashboard → new Copilot conversation → ask a ChemE q
 - [ ] Sketch-to-simulation in the web app: `agentic_aspen` is still CLI-only. Its agents are wired to Ollama through LangChain, so the in-app version needs a provider adapter and a vision-capable model (next milestone)
 - [ ] VLE with binary interaction parameters / mixture EOS (later)
 
+## Phase 4 checklist: Industrial Intelligence
+
+- [x] Multivariate monitoring (`/api/industrial/multivariate`):
+  - PCA on a standardized baseline (95 % variance)
+  - Hotelling T² (F limit) and SPE (Box χ² limit)
+  - Isolation Forest (scikit-learn, lazy-loaded)
+  - alarm events (≥ 3 consecutive) with T²/SPE contributions
+- [x] Experimental predictive maintenance (`/api/industrial/maintenance`):
+  - linear/exponential trend fit with p-value
+  - no prediction when the trend isn't significant or points the wrong way
+  - time to threshold with a ±2σ range
+  - CUSUM change point with a permutation p-value
+- [x] Equipment knowledge base (8 types) and 5 troubleshooting decision trees; tests check tree integrity and calculator links
+- [x] Synthetic labeled benchmark (8 correlated sensors, 3 faults incl. a correlation break) in CI. Results on seeds 1/4/7:
+  - step faults: ≥ 95 % detected, zero delay
+  - univariate z-score catches < 15 % of the correlation break
+  - root cause in the top-2 contributors
+  - false-alarm rate < 8 %
+- [x] Public-data validation, NAB `machine_temperature_system_failure` (`scripts/industrial_eval/run_nab.py`):
+  - 4/4 labeled windows detected by both the univariate and multivariate methods
+  - about 3 % false alarms outside the windows
+- [x] UI: Industrial tabs, demo datasets, T²/SPE charts with limits, contribution bars, maintenance chart, tree walker with copilot hand-off
+- [ ] Live historian connections (OPC UA / PI): out of scope until security review
+- [ ] Dynamic PCA for strongly autocorrelated data (raises per-sample false alarms; events mitigate it)
+
 ## Conventions
 - Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.
 - Frontend: ESLint, `tsc --noEmit`, Vitest.

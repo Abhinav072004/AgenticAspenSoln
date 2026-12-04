@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
 
 import { PageContainer } from "@/components/app-shell";
+import { IndustrialTabs } from "@/components/industrial/ind-tabs";
 import { Alert, Badge, Button, Card, Label, PageHeader, Select } from "@/components/ui";
 import { ApiError, upload } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
@@ -122,6 +123,7 @@ export default function IndustrialPage() {
         title="Industrial Intelligence"
         description="Upload historical process data (CSV or Excel) for statistics, trends and anomaly screening, then troubleshoot with the copilot."
       />
+      <IndustrialTabs />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-2">
