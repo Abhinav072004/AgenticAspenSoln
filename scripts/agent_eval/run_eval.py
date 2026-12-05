@@ -36,8 +36,12 @@ def sse_events(text: str) -> list[tuple[str, dict]]:
     return out
 
 
+SCI = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|·|x)\s*10\s*\^\s*\{?\s*(-?\d+)\s*\}?")
+
+
 def numbers(s: str) -> list[float]:
-    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*\.?\d*", s or "") if x.replace(",", "").replace(".", "", 1).isdigit()]
+    s = SCI.sub(lambda m: f"{float(m.group(1)) * 10 ** int(m.group(2)):.10g}", s or "")  # 1.12 × 10^5 -> 112000
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*\.?\d*", s) if x.replace(",", "").replace(".", "", 1).isdigit()]
 
 
 def main() -> int:
@@ -77,6 +81,14 @@ def main() -> int:
         final = next((d for e, d in ev if e == "final"), None)
         err = next((d["message"] for e, d in ev if e == "error"), None)
         steps = [d for e, d in ev if e == "tool_result"]
+        conv = next((d.get("conversation_id") for e, d in ev if e == "start"), None)
+        model = ""
+        if conv:
+            try:
+                msgs = c.get(f"/api/conversations/{conv}").json().get("messages", [])
+                model = next((m["model"] for m in reversed(msgs) if m["role"] == "assistant"), "")
+            except (httpx.HTTPError, ValueError):
+                pass
         used = [s["tool"] for s in steps]
         calcs_ok = [s["arguments"].get("calculator_id") for s in steps if s["tool"] == "run_calculator" and s["ok"]]
         expected = t["tools"]
@@ -88,11 +100,11 @@ def main() -> int:
         rows.append({
             "id": t["id"], "tool_ok": tool_ok, "calculator_ok": calc_ok, "answer_ok": ans_ok, "tools_used": used,
             "calculators_run": calcs_ok, "ungrounded": final["ungrounded_numbers"] if final else None,
-            "seconds": round(time.time() - t0, 1), "error": err,
+            "seconds": round(time.time() - t0, 1), "error": err, "model": model,
         })
         flag = "PASS" if tool_ok and calc_ok is not False and ans_ok is not False and not err else "FAIL"
         time.sleep(float(os.environ.get("PACE_S", "20")))  # stay under the provider's tokens-per-minute limit
-        print(f"{flag} {t['id']:<18} tools={used} calcs={calcs_ok} answer_ok={ans_ok} ungrounded={rows[-1]['ungrounded']} {rows[-1]['seconds']}s {err or ''}", flush=True)
+        print(f"{flag} {t['id']:<18} tools={used} calcs={calcs_ok} answer_ok={ans_ok} ungrounded={rows[-1]['ungrounded']} {rows[-1]['seconds']}s {model} {err or ''}", flush=True)
 
     def rate(key):
         vals = [r[key] for r in rows if r[key] is not None]
@@ -105,6 +117,7 @@ def main() -> int:
         "calculator_choice": rate("calculator_ok"),
         "expected_answers": rate("answer_ok"),
         "errors": sum(1 for r in rows if r["error"]),
+        "models": sorted({r["model"] for r in rows if r["model"]}),
         "answers_with_ungrounded_numbers": sum(1 for r in rows if r["ungrounded"]),
         "rows": rows,
     }

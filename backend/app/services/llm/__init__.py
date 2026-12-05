@@ -40,6 +40,7 @@ __all__ = [
     "LLMNotConfigured",
     "LLMProvider",
     "LLMResult",
+    "OpenAICompatProvider",
     "StreamChunk",
     "ToolStep",
     "build_llm",

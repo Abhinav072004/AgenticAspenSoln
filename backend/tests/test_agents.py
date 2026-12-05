@@ -117,6 +117,25 @@ def test_ungrounded_number_rules():
     assert ungrounded_numbers("LMTD ≈ 69.52 K for 150 °C inlet; use 3 shells; see [S12]; in 2024.", ev) == []
     assert ungrounded_numbers("1. First\n2. Second: 45.7 kW", ev) == ["45.7"]
     assert ungrounded_numbers("Use $Q = U A \\Delta T_{lm}$ with 0.5 safety", ev) == ["0.5"]
+    # scientific notation is compared by value
+    assert ungrounded_numbers("\\[ Re = 1.12 \\times 10^{5} \\] (1.12 × 10^5)", ['{"value": 112022}']) == []
+    assert ungrounded_numbers("Re = 3.4 × 10^5", ['{"value": 112022}']) == ["340000"]
+
+
+def test_hand_computed_numeric_answer_is_sent_back_for_a_calculator(user_client):
+    llm = use([
+        {"action": "final", "answer": "NPSHa = 10.5 + 3 - 1.2 - 2.06 = 10.2 m."},
+        {"action": "tool", "tool": "convert_units", "arguments": {"value": 100, "from_unit": "degC", "to_unit": "degF"}},
+        {"action": "final", "answer": "It is 212 °F."},
+    ])
+    events = run(user_client, "Water at 60 °C, vapor pressure 19.9 kPa, density 983 kg/m3, 3 m static head. NPSH available?")
+    final = next(d for e, d in events if e == "final")
+    assert [s["tool"] for s in final["trace"]] == ["convert_units"]
+    assert "calculation task" in llm.seen[1]
+    # conceptual questions are answered directly, without the extra round
+    llm = use([{"action": "final", "answer": "Turbulent flow starts near Re 4000."}])
+    final = next(d for e, d in run(user_client, "Why does turbulence increase heat transfer?") if e == "final")
+    assert final["trace"] == [] and len(llm.seen) == 1
 
 
 def test_invalid_json_repair_and_unknown_tool(user_client):

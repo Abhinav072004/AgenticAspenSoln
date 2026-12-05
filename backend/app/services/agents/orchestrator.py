@@ -61,9 +61,17 @@ Rules:
 NUM = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w.])[-−]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
 
+SCI = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|·|x)\s*10\s*\^\s*\{?\s*([-−]?\d+)\s*\}?")
+
+
+def _expand_sci(text: str) -> str:
+    """'1.12 × 10^5' / '1.12 \\times 10^{5}' -> '112000' so it compares with plain tool numbers."""
+    return SCI.sub(lambda m: f"{float(m.group(1)) * 10 ** int(m.group(2).replace('−', '-')):.10g}", text or "")
+
+
 def _nums(text: str) -> list[float]:
     out = []
-    for m in NUM.findall(text or ""):
+    for m in NUM.findall(_expand_sci(text)):
         try:
             out.append(float(m.replace(",", "").replace("−", "-")))
         except ValueError:
@@ -88,6 +96,13 @@ def ungrounded_numbers(answer: str, evidence: list[str]) -> list[str]:
             if s not in bad:
                 bad.append(s)
     return bad[:20]
+
+
+def needs_calculation(question: str, answer: str) -> bool:
+    """A numeric problem (the question gives at least two measured values) whose answer has numbers that are not
+    in the question. Conceptual questions give no values and are not affected."""
+    given = [v for v in _nums(re.sub(r"\b(1[89]|20)\d{2}\b", "", question)) if not (abs(v) <= 10 and float(v).is_integer())]
+    return len(given) >= 2 and bool(ungrounded_numbers(answer, [question]))
 
 
 # --------------------------------------------------------------------------- loop
@@ -148,6 +163,7 @@ async def run_agent(llm: LLMProvider, ctx: ToolContext, question: str, history: 
     usage = {"tokens_in": 0, "tokens_out": 0, "llm_calls": 0}
     answer = None
     repaired = False
+    nudged = False
     for _turn in range(MAX_TOOL_CALLS + 3):
         call_id = ""
         try:
@@ -202,6 +218,17 @@ async def run_agent(llm: LLMProvider, ctx: ToolContext, question: str, history: 
             return
         if action["action"] == "final":
             answer = str(action.get("answer") or "").strip()
+            if not trace and not nudged and needs_calculation(question, answer):
+                # A numeric problem answered by hand: ask once for the calculator before accepting it.
+                nudged = True
+                note = (
+                    "Your answer contains numbers that no tool produced. This is a calculation task: call "
+                    "find_calculators or run_calculator and base the numbers on the result. If no calculator fits, "
+                    "answer again and say which numbers are your own estimates."
+                )
+                msgs += [ChatMessage("assistant", answer[:1500]), ChatMessage("user", note)]
+                answer = None
+                continue
             break
         name = str(action.get("tool") or "")
         args = action.get("arguments") if isinstance(action.get("arguments"), dict) else {}

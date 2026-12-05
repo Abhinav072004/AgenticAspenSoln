@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = ""
     # openai_compat only: model to use when the primary model's quota is exhausted (e.g. Groq daily token limit)
     llm_fallback_model: str = ""
+    # Vision model for sketch-to-simulation (same openai_compat endpoint and key as the chat model).
+    sketch_vision_model: str = ""
 
     # Embeddings
     embedding_provider: Literal["hash", "openai_compat", "ollama"] = "hash"

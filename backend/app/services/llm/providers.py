@@ -3,11 +3,12 @@
 import asyncio
 import json
 import logging
+import re
 from collections.abc import AsyncIterator
 
 import httpx
 
-from .base import ChatMessage, LLMError, LLMProvider, StreamChunk, ToolStep
+from .base import ChatMessage, LLMError, LLMProvider, LLMResult, StreamChunk, ToolStep
 
 log = logging.getLogger(__name__)
 
@@ -141,6 +142,41 @@ class OpenAICompatProvider(LLMProvider):
         if m.tool_calls:
             return {"role": "assistant", "content": m.content or None, "tool_calls": m.tool_calls}
         return {"role": m.role, "content": m.content}
+
+    async def vision(self, system: str, prompt: str, image_b64: str, mime: str, *, max_tokens: int) -> LLMResult:
+        """One image + text completion (non-streaming) for a vision-capable model."""
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{image_b64}"}},
+                ]},
+            ],
+        }
+        headers = {"content-type": "application/json"}
+        if self.api_key:
+            headers["authorization"] = f"Bearer {self.api_key}"
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                    resp = await client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
+                        await asyncio.sleep(retry_wait_seconds(resp, attempt))
+                        continue
+                    break
+                resp.raise_for_status()
+                data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        usage = data.get("usage") or {}
+        text = re.sub(r"(?s)<think>.*?</think>", "", msg.get("content") or "").strip()
+        self.last_model = self.model
+        return LLMResult(text, self.name, self.model, usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0)
 
     async def tool_step(self, system, messages, tools, *, max_tokens):
         """One function-calling turn (non-streaming). Returns a tool call or the final text."""

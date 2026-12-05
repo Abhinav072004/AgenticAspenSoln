@@ -18,3 +18,8 @@ frontend/out/
 !.env.example
 .neon
 node_modules/
+
+# Local evaluation outputs
+scripts/agent_eval/agent_eval_report.json
+scripts/agent_eval/*.log
+scripts/sketch/sketch_eval_report.json
