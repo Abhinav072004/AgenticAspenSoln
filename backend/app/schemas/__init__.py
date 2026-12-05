@@ -47,6 +47,8 @@ class UserOut(ORM):
     email: str
     full_name: str
     role: str
+    plan: str = "free"
+    is_admin: bool = False
     email_verified: bool
     created_at: datetime
     profile: ProfileOut | None = None

@@ -100,7 +100,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 @router.post("/logout", status_code=204)
 def logout(request: Request, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    sess = db.get(AuthSession, request.state.session_id)
+    sess = db.get(AuthSession, request.state.session_id) if request.state.session_id else None
     if sess:
         sess.revoked_at = datetime.now(UTC)
     audit(db, request, user.id, "logout", "user", str(user.id))

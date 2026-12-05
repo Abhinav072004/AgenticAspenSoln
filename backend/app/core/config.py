@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     llm_fallback_model: str = ""
     # Vision model for sketch-to-simulation (same openai_compat endpoint and key as the chat model).
     sketch_vision_model: str = ""
+    # Phase 6: comma-separated emails that get the admin dashboard; daily plan limits on/off.
+    admin_emails: str = ""
+    plan_limits_enabled: bool = True
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
 
     # Embeddings
     embedding_provider: Literal["hash", "openai_compat", "ollama"] = "hash"

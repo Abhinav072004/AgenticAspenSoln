@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.deps import audit, get_current_user
 from app.api.routes.projects import owned_project
 from app.core.config import get_settings
+from app.core.plans import enforce
 from app.core.ratelimit import limiter
 from app.db.session import get_db
 from app.models import Document, DocumentChunk, UsageRecord, User
@@ -71,6 +72,7 @@ async def upload_document(
 ):
     s = get_settings()
     limiter.check(f"upload:{user.id}", s.rate_limit_upload_per_min)
+    enforce(db, user, "upload")
     filename = _safe_filename(file.filename or "document.pdf")
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(415, "Only PDF files are supported for research documents.")
@@ -173,6 +175,7 @@ def search(body: SearchIn, user: User = Depends(get_current_user), db: Session =
 @router.post("/{did}/summary", response_model=DocumentOut)
 async def summarize(did: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db), llm: LLMProvider = Depends(get_llm)):
     limiter.check(f"chat:{user.id}", get_settings().rate_limit_chat_per_min)
+    enforce(db, user, "ai")
     d = owned_document(db, user, did)
     if d.status != "ready":
         raise HTTPException(409, "The document is still processing or failed.")

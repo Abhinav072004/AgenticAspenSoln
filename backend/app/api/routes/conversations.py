@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.api.routes.projects import owned_project
 from app.core.config import get_settings
+from app.core.plans import enforce
 from app.core.ratelimit import limiter
 from app.db.session import get_db
 from app.models import Conversation, ConversationDocument, Document, User
@@ -121,6 +122,7 @@ async def send_message(
     llm: LLMProvider = Depends(get_llm),
 ):
     limiter.check(f"chat:{user.id}", get_settings().rate_limit_chat_per_min)
+    enforce(db, user, "ai")
     c = owned_conversation(db, user, cid)
     if c.mode == "agent":
         raise HTTPException(409, "This is an AI Agents run; continue it on the AI Agents page.")

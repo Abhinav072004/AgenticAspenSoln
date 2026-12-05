@@ -150,7 +150,7 @@ export default function SketchPage() {
               <Button variant="secondary" onClick={() => fileRef.current?.click()}>
                 <UploadCloud className="size-4" /> {file ? "Change image" : "Choose image"}
               </Button>
-              <Select value={simulator} onChange={(e) => setSimulator(e.target.value as Simulator)} aria-label="Target simulator" className="w-auto">
+              <Select value={simulator} onChange={(e) => setSimulator(e.target.value as Simulator)} aria-label="Target simulator" className="!w-44">
                 <option value="hysys">Aspen HYSYS</option>
                 <option value="aspenplus">Aspen Plus</option>
               </Select>
@@ -311,7 +311,7 @@ export default function SketchPage() {
                       regenerate(fs, sim);
                     }}
                     aria-label="Script simulator"
-                    className="w-auto"
+                    className="!w-44"
                   >
                     <option value="hysys">Aspen HYSYS</option>
                     <option value="aspenplus">Aspen Plus</option>

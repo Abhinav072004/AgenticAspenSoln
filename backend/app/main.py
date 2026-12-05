@@ -7,7 +7,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import agents, analytics, auth, calculators, conversations, documents, industrial, meta, projects, research, simulation, sketch
+from app.api.routes import (
+    account,
+    admin,
+    agents,
+    analytics,
+    auth,
+    calculators,
+    conversations,
+    documents,
+    industrial,
+    meta,
+    projects,
+    research,
+    simulation,
+    sketch,
+)
 from app.core.config import get_settings
 from app.services.llm import LLMError, LLMNotConfigured
 
@@ -75,5 +90,5 @@ async def unhandled(request: Request, exc: Exception):
     return JSONResponse({"detail": "Internal server error", "request_id": rid}, status_code=500)
 
 
-for r in (meta.router, auth.router, projects.router, conversations.router, documents.router, research.router, calculators.router, analytics.router, industrial.router, simulation.router, sketch.router, agents.router):
+for r in (meta.router, auth.router, projects.router, conversations.router, documents.router, research.router, calculators.router, analytics.router, industrial.router, simulation.router, sketch.router, agents.router, account.router, admin.router):
     app.include_router(r, prefix="/api")

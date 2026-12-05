@@ -64,8 +64,12 @@ NUM = re.compile(r"(?<![\w.])[-−]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w
 SCI = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|·|x)\s*10\s*\^\s*\{?\s*([-−]?\d+)\s*\}?")
 
 
+SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+
+
 def _expand_sci(text: str) -> str:
-    """'1.12 × 10^5' / '1.12 \\times 10^{5}' -> '112000' so it compares with plain tool numbers."""
+    """'1.12 × 10^5' / '1.12 \\times 10^{5}' / '1.12 × 10⁵' -> '112000' so it compares with plain tool numbers."""
+    text = re.sub(r"10([⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: "10^" + m.group(1).translate(SUPERSCRIPT), text or "")
     return SCI.sub(lambda m: f"{float(m.group(1)) * 10 ** int(m.group(2).replace('−', '-')):.10g}", text or "")
 
 

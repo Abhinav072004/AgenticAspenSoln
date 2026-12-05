@@ -171,7 +171,10 @@ function AgentsView() {
       .catch(() => setError("Run not found."));
   }, [convParam]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [turns]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup.
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns]);
 
   async function send(text: string) {
     const q = text.trim();

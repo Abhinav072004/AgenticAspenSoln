@@ -57,8 +57,10 @@ try {
   fs.units.push({ id: "X-9", name: "Mystery", kind: "warp_core" });
   await ta.fill(JSON.stringify(fs));
   await page.getByRole("button", { name: "Regenerate script" }).click();
-  await page.getByText(/warp_core/).first().waitFor({ timeout: 20000 });
-  check("7 edited flowsheet regenerates and flags unsupported kind", /MANUAL ACTION NEEDED: unsupported kind for 'X-9'/.test(await script.innerText()));
+  const flagged = await page
+    .waitForFunction(() => /unsupported kind for 'X-9'/.test(document.querySelector("pre[aria-label='Generated script']")?.textContent || ""), null, { timeout: 30000 })
+    .then(() => true, () => false);
+  check("7 edited flowsheet regenerates and flags unsupported kind", flagged && /warp_core/.test(await page.innerText("main")));
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);

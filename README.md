@@ -16,9 +16,10 @@ and plant data analysis in one workspace for chemical, petroleum and process eng
 | **AI Copilot** | ✅ MVP | Streaming engineering answers (principles → equations → assumptions → steps → limitations) with Markdown, LaTeX and tables. Modes: Engineering, Research, Simulation, Troubleshooting. History, rename, delete, Markdown export. |
 | **Research Intelligence** | ✅ Phase 2 | PDF upload, parsing, section-aware chunking and hybrid BM25 + vector retrieval, with answers that cite paper and page `[S#]`. **Multi-paper comparison tables**: AI-extracted parameters, each verified against the PDF text and linked to its page, with units normalized by Pint. Markdown/CSV export, literature-review drafts and Crossref DOI metadata. On a 10-paper synthetic gasification set: 99% recall, 100% page-citation accuracy, prompt injection rejected (`scripts/research_eval`). |
 | **Engineering Calculators** | ✅ 33 tools | Deterministic Python with Pint units, covering:<br>• **Fluids**: Reynolds, Darcy–Weisbach/Colebrook, pump power, NPSHa, orifice, control-valve Cv, multistage compressor<br>• **Heat transfer**: LMTD and the 1–2 F factor, HX duty/area, ε-NTU, overall U, tube-side h (Gnielinski), conduction, radiation<br>• **Thermodynamics**: Peng–Robinson EOS (Z, density, fugacity, H departure), Antoine, gas density, Raoult, Rachford–Rice flash<br>• **Separations**: FUG, McCabe–Thiele with diagram, Kremser/NTU<br>• **Reactions**: Arrhenius, CSTR/PFR, CSTRs in series, adiabatic ΔT, van 't Hoff K<br>• **Economics**: cost scaling with CEPCI, NPV/IRR<br>Plus charts, sensitivity sweeps, a unit converter, and Markdown/print reports. Every calculator has known-answer tests. |
-| **Process Simulation Assistant** | ✅ guidance + results analysis | Simulation-mode copilot for Aspen Plus, HYSYS and DWSIM (property methods, HCOALGEN/DCOALIGT, RYIELD+RGIBBS, convergence). **Results analysis**: upload an Aspen Plus `.rep` (experimental parser) or an exported stream table (CSV/XLSX). You get run messages, overall and per-block mass balances, and consistency checks. It does **not** run simulators. The local [sketch-to-simulation pipeline](docs/SKETCH2SIMULATION.md) (`agentic_aspen/`) generates Aspen COM scripts for licensed machines. |
+| **Process Simulation Assistant** | ✅ guidance + results analysis | Simulation-mode copilot for Aspen Plus, HYSYS and DWSIM (property methods, HCOALGEN/DCOALIGT, RYIELD+RGIBBS, convergence). **Results analysis**: upload an Aspen Plus `.rep` (experimental parser) or an exported stream table (CSV/XLSX). You get run messages, overall and per-block mass balances, and consistency checks. **Sketch to simulation**: upload a PFD image; a vision model reads it, you review and edit the extracted flowsheet, and ASPEN.AI generates an Aspen HYSYS or Aspen Plus COM script from the [`agentic_aspen`](docs/SKETCH2SIMULATION.md) templates (4/4 repo sketches pass, `scripts/sketch`). It does **not** run simulators: run the script on a licensed machine. |
 | **Industrial Intelligence** | ✅ Phase 4 | • **Process-data screening**: statistics, trends, robust-z anomalies<br>• **Multivariate monitoring**: PCA Hotelling T² and SPE with F/χ² limits, Isolation Forest cross-check, events with variable contributions<br>• **Predictive maintenance** (*experimental*): trend to threshold with an uncertainty range, CUSUM level shifts<br>• **Equipment knowledge base**: 8 equipment types, 5 interactive troubleshooting trees linked to the calculators and the copilot<br>• **Validated** on labeled synthetic faults (CI) and the public NAB machine-temperature failure series (`scripts/industrial_eval`)<br>No live plant connections. |
-| **AI Agents** | 🗺 Phase 5 | Tool-calling orchestrator over the modules above. |
+| **AI Agents** | ✅ Phase 5 | Tool-calling orchestrator: it picks and runs the calculators, unit conversion, document search, extracted paper parameters and the equipment knowledge base, shows every step, and flags numbers that no tool produced. 25-task evaluation on the live API (`scripts/agent_eval`): correct tool on 24/25, expected answer on 10/11. |
+| **Plans, API keys, admin** | ✅ Phase 6 (no billing yet) | Free / Pro / Team plans with daily AI and upload limits, personal API keys for scripts, and an admin dashboard (usage, models, users, plan changes). Payments and SSO are not connected. |
 
 ## Architecture
 
@@ -64,12 +65,16 @@ npm run dev                                          # http://localhost:3000  (p
 | Local Ollama (free) | `LLM_PROVIDER=ollama` `LLM_MODEL=qwen3.5:4b` |
 | None | `LLM_PROVIDER=none`: the copilot says it is not configured. Everything else works. |
 
+Optional: `LLM_FALLBACK_MODEL` (used when the main model's quota runs out), `SKETCH_VISION_MODEL` (a vision model on the same OpenAI-compatible endpoint, e.g. Groq `qwen/qwen3.8-27b`), `ADMIN_EMAILS` (comma-separated emails that get the admin dashboard), `PLAN_LIMITS_ENABLED` (default `true`).
+
+**Using the API from scripts:** create a key in Settings → API keys, then call any endpoint with `Authorization: Bearer ak_…`, for example `curl -H "Authorization: Bearer $KEY" $API/api/calculators`. Keys act as you, count toward your plan, and cannot create keys or use the admin API.
+
 **Full stack with Docker:** `docker compose up --build` starts Postgres + pgvector, the API and the web app on http://localhost:3000.
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest -q && ruff check app tests            # 128 tests: auth, isolation, uploads, RAG, citations, calculators, chat, analytics
+cd backend && python -m pytest -q && ruff check app tests            # 157 tests: auth, isolation, RAG, citations, calculators, agents, sketch, plans, API keys, admin
 TEST_DATABASE_URL=postgresql://… python -m pytest -q                   # same suite on PostgreSQL + pgvector
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 python -m pytest -q                                                    # (repo root) agentic_aspen pipeline tests

@@ -120,6 +120,7 @@ def test_ungrounded_number_rules():
     # scientific notation is compared by value
     assert ungrounded_numbers("\\[ Re = 1.12 \\times 10^{5} \\] (1.12 × 10^5)", ['{"value": 112022}']) == []
     assert ungrounded_numbers("Re = 3.4 × 10^5", ['{"value": 112022}']) == ["340000"]
+    assert ungrounded_numbers("Re ≈ 1.12 × 10⁵; k = 2.5 × 10⁻³", ['{"value": 112022}', '{"k": 0.0025}']) == []
 
 
 def test_hand_computed_numeric_answer_is_sent_back_for_a_calculator(user_client):

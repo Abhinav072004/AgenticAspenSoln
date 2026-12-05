@@ -105,6 +105,39 @@ Register → log in → dashboard → new Copilot conversation → ask a ChemE q
 - [ ] Live historian connections (OPC UA / PI): out of scope until security review
 - [ ] Dynamic PCA for strongly autocorrelated data (raises per-sample false alarms; events mitigate it)
 
+## Phase 3 addendum: sketch to simulation in the app
+
+- [x] `/api/sketch/analyze`: vision model (`SKETCH_VISION_MODEL`, production Groq `qwen/qwen3.8-27b`) -> description -> flowsheet JSON (text model) -> deterministic script
+- [x] Deterministic normalization: id sanitizing, kinds limited to the template tables, mixers before single-inlet units, splitters after single-outlet units, streams reclassified by their endpoints
+- [x] Components from the `agentic_aspen` catalog (1,838 components, 11 mixture recipes); the templates are copied unchanged and a test keeps them in sync
+- [x] Image text cannot become code: every value goes through `repr()` (tested with an injection payload)
+- [x] `/api/sketch/generate`: edit the flowsheet and regenerate without AI; switch HYSYS / Aspen Plus
+- [x] `scripts/sketch/eval_sketch.py` on `images/cs1-cs4.png`: 4/4 pass, and all 8 generated scripts run on the fake win32com
+- [x] Live browser check `scripts/e2e/sketch_check.mjs`: 9/9
+- [ ] Execution on a licensed HYSYS / Aspen Plus: not possible on the server; COM names stay version dependent
+
+## Phase 5 checklist: AI Agents
+
+- [x] Orchestrator with native function calling (Groq/OpenAI) and a JSON-action protocol for other providers; recovery when gpt-oss puts the action in its reasoning channel
+- [x] 7 tools: find/describe/run calculator, unit conversion, document search (cited `[S#]`), extracted paper parameters, equipment knowledge
+- [x] Guardrails: 6-call budget, tool errors returned to the model, citation verification, numbers-grounding check (scientific notation aware), one push back to a calculator when a numeric problem is answered by hand
+- [x] Runs saved as `agent` conversations; Agents page with the step timeline, sources and grounding notes
+- [x] Quota fallback: `LLM_FALLBACK_MODEL` takes over when the main model's daily quota is spent; each answer records the model that served it
+- [x] Evaluation (`scripts/agent_eval`, 25 tasks) on the live API with `openai/gpt-oss-120b`: correct tool 24/25, calculator 13/14, expected answer 10/11, 0 errors. The two misses (Reynolds: right calculator, answer written as 1.12 × 10⁵ and not parsed; NPSH: computed by hand) were fixed. On a 10-task rerun: Reynolds passed on 120b. NPSH and CSTR ran on the fallback `gpt-oss-20b` after the 120b daily quota ran out, and both failed there.
+- [x] Live browser check `scripts/e2e/agents_check.mjs`: 7/7, after fixing a production crash (an effect returned the Promise from `scrollIntoView`)
+- [ ] Specialized sub-agents: not added; no measured gain yet over one orchestrator
+
+## Phase 6 checklist: SaaS & Enterprise
+
+- [x] Plans (Free / Pro / Team) with rolling 24-hour limits on AI requests and uploads; admins are exempt; `PLAN_LIMITS_ENABLED`
+- [x] Personal API keys (`ak_…`, SHA-256 hashed, shown once, revocable, per-plan count); keys skip the cookie CSRF check but cannot manage keys or use the admin API
+- [x] Admin dashboard (`ADMIN_EMAILS` or role `admin`): users, active users, AI requests per day and kind, tokens per model, user search, plan changes, deactivation
+- [x] Migration `0003` (users.plan, api_keys) tested up/down; `alembic check` clean
+- [x] Self-hosting: `docker compose up --build` (see README)
+- [ ] Payments (Stripe / Razorpay): needs the founder's merchant account and keys
+- [ ] SSO (Google / Microsoft / SAML): needs an identity-provider app registration
+- [ ] Organization workspaces with shared projects (tables exist; sharing rules and UI not built)
+
 ## Conventions
 - Backend: `ruff` lint, `pytest`. Every calculator ships with known-answer tests.
 - Frontend: ESLint, `tsc --noEmit`, Vitest.

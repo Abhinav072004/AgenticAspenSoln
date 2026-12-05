@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import get_settings
+from app.core.plans import enforce
 from app.core.ratelimit import limiter
 from app.db.session import get_db
 from app.models import UsageRecord, User
@@ -60,6 +61,7 @@ async def analyze_sketch(
     s = get_settings()
     limiter.check(f"upload:{user.id}", s.rate_limit_upload_per_min)
     limiter.check(f"chat:{user.id}", s.rate_limit_chat_per_min)
+    enforce(db, user, "ai")
     max_bytes = min(s.max_upload_mb, MAX_IMAGE_MB) * 1024 * 1024
     data = await file.read(max_bytes + 1)
     if len(data) > max_bytes:
@@ -69,9 +71,8 @@ async def analyze_sketch(
         out = await analyze(vision, llm, data, simulator)
     except SketchError as exc:
         raise HTTPException(422, str(exc)) from exc
-    for step in ("vision", "extraction"):
-        u = out["usage"][step]
-        db.add(UsageRecord(user_id=user.id, kind="sketch", provider=llm.name, model=u.get("model", ""), tokens_in=u["tokens_in"], tokens_out=u["tokens_out"]))
+    v, t = out["usage"]["vision"], out["usage"]["extraction"]
+    db.add(UsageRecord(user_id=user.id, kind="sketch", provider=llm.name, model=f"{v.get('model', '')} + {t.get('model', '')}"[:120], tokens_in=v["tokens_in"] + t["tokens_in"], tokens_out=v["tokens_out"] + t["tokens_out"]))
     db.commit()
     return out
 

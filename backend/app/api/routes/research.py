@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.deps import audit, get_current_user
 from app.api.routes.documents import owned_document
 from app.core.config import get_settings
+from app.core.plans import enforce
 from app.core.ratelimit import limiter
 from app.db.session import get_db
 from app.models import Document, Extraction, User
@@ -67,6 +68,7 @@ def start_extractions(
 ):
     """Queues extraction for each ready document (skips ones already done unless ``force``)."""
     limiter.check(f"chat:{user.id}", get_settings().rate_limit_chat_per_min)
+    enforce(db, user, "ai")
     _template(body.template)
     docs = _owned_docs(db, user, body.document_ids)
     existing = _extractions(db, user, [d.id for d in docs], body.template)

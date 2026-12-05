@@ -40,6 +40,7 @@ SCI = re.compile(r"(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|·|x)\s*10\s*\^\s*\{?\
 
 
 def numbers(s: str) -> list[float]:
+    s = re.sub(r"10([⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: "10^" + m.group(1).translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")), s or "")
     s = SCI.sub(lambda m: f"{float(m.group(1)) * 10 ** int(m.group(2)):.10g}", s or "")  # 1.12 × 10^5 -> 112000
     return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*\.?\d*", s) if x.replace(",", "").replace(".", "", 1).isdigit()]
 

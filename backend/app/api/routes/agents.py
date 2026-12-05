@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import audit, get_current_user
 from app.core.config import get_settings
+from app.core.plans import enforce
 from app.core.ratelimit import limiter
 from app.db.session import SessionLocal, get_db
 from app.models import Conversation, Message, UsageRecord, User, utcnow
@@ -41,6 +42,7 @@ def tools():
 @router.post("/run")
 async def run(body: AgentRunIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db), llm: LLMProvider = Depends(_agent_llm)):
     limiter.check(f"chat:{user.id}", get_settings().rate_limit_chat_per_min)
+    enforce(db, user, "ai")
     question = body.content.strip()
     if body.conversation_id:
         conv = db.get(Conversation, body.conversation_id)

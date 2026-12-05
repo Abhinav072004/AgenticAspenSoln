@@ -10,14 +10,14 @@ Target MVP topology. Every service has a free tier.
 | LLM | **Anthropic** API, or any OpenAI-compatible provider (Groq, OpenRouter, …) | Set by env vars. No code change needed. |
 | Files (optional) | Cloudflare R2 / S3 | Render's free disk is ephemeral. Extracted text lives in Postgres, so RAG keeps working without it. Only the "Open PDF" link needs persistent storage. |
 
-## Current production deployment (verified 2026-12-04)
+## Current production deployment (verified 2026-12-05)
 
 | Component | Where | Notes |
 |---|---|---|
 | Web app | https://aspen-ai-eight.vercel.app | Vercel project `aspen-ai`, deployed with the CLI from `frontend/` (`vercel deploy --prod`). Git auto-deploy is not connected yet. |
 | API | https://aspen-ai-api-sw0h.onrender.com (`/api/health`) | Render service `aspen-ai-api`, free plan, Ohio region, auto-deploys from `feature/aspen-ai-mvp`. |
 | Database | Neon project `aspen-ai`, branch `production` (us-east-2) | Postgres with pgvector 0.8.7. Linked locally with `neon init`; `neon.ts` holds the branch policy. |
-| LLM | Groq `openai/gpt-oss-120b` (`LLM_PROVIDER=openai_compat`) | Free tier. Answers stream in about 1–3 s. |
+| LLM | Groq `openai/gpt-oss-120b` (`LLM_PROVIDER=openai_compat`), fallback `openai/gpt-oss-20b`, vision `qwen/qwen3.8-27b` | Free tier: about 8k tokens/min and 200k tokens/day per model; the vision model allows 1k output tokens/min. |
 
 Verification: `/api/health` returns `database: ok` both directly and through the Vercel proxy. CORS allows only the Vercel origin. The browser E2E (`scripts/e2e/journey.mjs`) passes 14/14 against the public URL. Test accounts were deleted afterwards.
 
@@ -32,6 +32,7 @@ Verification: `/api/health` returns `database: ok` both directly and through the
    - `CORS_ORIGINS` and `FRONTEND_URL`: `https://<your-vercel-domain>`
    - `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-5-5`, `LLM_API_KEY=<key>`
      (or `LLM_PROVIDER=openai_compat`, `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=…`, `LLM_API_KEY=…`)
+   - optional: `LLM_FALLBACK_MODEL`, `LLM_REASONING_EFFORT=low`, `SKETCH_VISION_MODEL` (sketch to simulation), `ADMIN_EMAILS` (admin dashboard), `PLAN_LIMITS_ENABLED`
 3. Deploy, then check `https://<service>.onrender.com/api/health` → `{"status":"ok","database":"ok"}`.
 
 ## 3. Frontend (Vercel)
