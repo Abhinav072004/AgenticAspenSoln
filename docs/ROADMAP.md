@@ -5,10 +5,10 @@
 | 0 | Discovery & planning | Repo audit, architecture, schema, roadmap, plan | Docs merged |
 | 1 ✅ | **Working MVP** | Auth, dashboard, domain taxonomy, AI Copilot (streaming, history, modes), PDF upload + RAG with citations, 10+ calculators, projects, document library, basic process-data analytics, responsive UI, Docker, CI, deployment | A new user can register, chat, upload a paper, get a cited answer, run and save a calculation, and come back to history, all on the public URL |
 | 2 ✅ | Research Intelligence | Multi-paper comparison tables with per-cell citations, parameter extraction with unit normalization, collections, literature-review drafts, library search, Markdown/PDF export, OpenAlex/Crossref metadata enrichment (authorized APIs only) | The 10-paper gasification comparison works with verifiable page citations |
-| 3 | Engineering Workspace | Calculator library ×3 (distillation, absorption, HX design, compressors, VLE with real-gas EOS), unit converter, charts, calculation reports, simulation-report analysis (Aspen `.rep`/CSV), **sketch-to-simulation via `agentic_aspen`** (script generation only; the user runs it locally) | Calculators validated against textbook examples |
-| 4 | Industrial Intelligence | Trend analysis, multivariate anomaly detection (Isolation Forest, PCA-T²), equipment knowledge base, troubleshooting trees, experimental predictive-maintenance models | Analytics validated on public datasets, predictions labeled experimental |
-| 5 | AI Agents | Tool-calling orchestrator (calculators, retrieval, analytics as tools), then specialized agents only where measured gains appear | Orchestrator picks the correct tool on an evaluation set |
-| 6 | SaaS & Enterprise | Plans, usage limits, Stripe/Razorpay, organization workspaces, admin dashboard, API keys, SSO, self-hosted deployment | First paying users |
+| 3 ✅ | Engineering Workspace | Calculator library ×3 (distillation, absorption, HX design, compressors, VLE with real-gas EOS), unit converter, charts, calculation reports, simulation-report analysis (Aspen `.rep`/CSV), **sketch-to-simulation via `agentic_aspen`** (script generation only; the user runs it locally) | Calculators validated against textbook examples |
+| 4 ✅ | Industrial Intelligence | Trend analysis, multivariate anomaly detection (Isolation Forest, PCA-T²), equipment knowledge base, troubleshooting trees, experimental predictive-maintenance models | Analytics validated on public datasets, predictions labeled experimental |
+| 5 ✅ | AI Agents | Tool-calling orchestrator (calculators, retrieval, analytics as tools), then specialized agents only where measured gains appear | Orchestrator picks the correct tool on an evaluation set |
+| 6 🟡 | SaaS & Enterprise | ✅ Plans and daily usage limits, admin dashboard, API keys, self-hosted Docker Compose. ⏳ Stripe/Razorpay, organization workspaces, SSO | First paying users (needs a payment provider account) |
 
 ## Known technical risks
 

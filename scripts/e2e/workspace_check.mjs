@@ -1,5 +1,6 @@
 // Phase 3 browser checks: calculator charts, sensitivity sweep, print report, unit converter, mobile.
 // Usage: BASE=http://localhost:3000 node workspace_check.mjs <outdir>
+import { writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE || "http://localhost:3000";
@@ -80,6 +81,31 @@ try {
   const big = await page.locator(".bg-accent-soft p").first().innerText();
   check("8 unit converter: 100 °C = 212 °F", /212/.test(big), big);
   await page.screenshot({ path: `${OUT}/p3-03-units.png` });
+
+  const rep = [
+    " BLOCK:  B1       MODEL: MIXER",
+    " BLOCK:  B2       MODEL: FLASH2",
+    "  ** WARNING",
+    "     FLASH CALCULATIONS ARE NEAR THE CRITICAL POINT",
+    "",
+    " STREAM ID                  1          2          3          4          5",
+    " FROM :                     ----       ----       B1         B2         B2",
+    " TO   :                     B1         B1         B2         ----       ----",
+    " TOTAL FLOW:",
+    "   KG/HR                    1221.2     540.46     1761.6     372.39     1300.0",
+    " STATE VARIABLES:",
+    "   TEMP   C                 25.0000    60.0000    35.0000    80.0000    80.0000",
+    "   PRES   BAR               1.01325    1.01325    1.01325    1.00000    1.00000",
+    "   VFRAC                    0.0        0.0        0.0        1.00000    0.0",
+    "",
+  ].join("\n");
+  writeFileSync(`${OUT}/case.rep`, rep);
+  await page.goto(`${BASE}/app/simulation/results`);
+  await page.setInputFiles("input[type=file]", `${OUT}/case.rep`);
+  await page.getByText("Mass balance by block (kg/h)").waitFor({ timeout: 30000 });
+  const body = await page.innerText("main");
+  check("10 simulation report: blocks, warning and B2 imbalance flagged", /FLASH2/.test(body) && /CRITICAL POINT/.test(body) && /B2: Mass balance around the block/.test(body));
+  await page.screenshot({ path: `${OUT}/p3-05-simresults.png`, fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/app/calculators/mccabe_thiele`);

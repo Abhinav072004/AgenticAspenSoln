@@ -146,12 +146,12 @@ async def stream_reply(
             content=answer,
             citations=citations,
             provider=llm.name,
-            model=llm.model,
+            model=llm.last_model,
             tokens_in=tin,
             tokens_out=tout,
         )
         db.add(msg)
-        db.add(UsageRecord(user_id=owner_id, kind="chat", provider=llm.name, model=llm.model, tokens_in=tin, tokens_out=tout))
+        db.add(UsageRecord(user_id=owner_id, kind="chat", provider=llm.name, model=llm.last_model, tokens_in=tin, tokens_out=tout))
         conv = db.get(Conversation, conversation_id)
         if conv:
             conv.updated_at = utcnow()

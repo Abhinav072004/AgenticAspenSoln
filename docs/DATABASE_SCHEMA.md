@@ -14,6 +14,7 @@ Migrations live in `backend/alembic/versions`.
 | password_hash | varchar(255) | bcrypt |
 | full_name | varchar(200) | |
 | role | varchar(20) | `user` \| `admin` (platform role) |
+| plan | varchar(20) | `free` \| `pro` \| `team`, default `free` (migration 0003) |
 | email_verified | bool | default false |
 | is_active | bool | default true |
 | created_at / updated_at | timestamptz | |
@@ -87,14 +88,22 @@ the `reported` value and unit, `text`, `conditions`, verbatim `quote`, `page_sta
 `status` (verified | partial | unverified | rejected). `data.stats` holds counts. A queued or processing row that has not been updated
 for 10 minutes is reported as `interrupted` (for example after a free-tier restart) and can be re-run.
 
+## Phase 6 tables (implemented, migration 0003)
+
+### api_keys
+`id`, `owner_id` FK CASCADE (indexed), `name`, `prefix` (first 10 characters, for display), `key_hash` (SHA-256, unique),
+`created_at`, `last_used_at` (updated at most every 5 minutes), `revoked_at`. The key itself is never stored.
+
+Agent runs need no table of their own: they are `conversations` with `mode = 'agent'`, and each assistant message keeps the
+step trace and grounding results in `messages.citations`. Plan limits are counted from `usage_records` and `documents`.
+
 ## Planned tables
 
 | Phase | Table | Purpose |
 |---|---|---|
 | later | `collections`, `collection_documents` | Nested collections. Projects already group papers, so this is deferred until it's needed |
 | 3 | `datasets` | Uploaded process-data files with column metadata |
-| 5 | `agent_runs`, `agent_steps` | Orchestrator traces |
-| 6 | `subscription_plans`, `subscriptions`, `payments`, `api_keys` | SaaS billing and API access |
+| 6 | `subscriptions`, `payments` | Billing, once a payment provider is connected |
 
 ## Isolation rule
 

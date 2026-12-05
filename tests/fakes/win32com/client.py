@@ -42,7 +42,15 @@ HYSYS_PORTS = {
     "flashtank": {"Feeds+", "VapourProduct", "LiquidProduct"},
     "sep3op": {"Feeds+", "VapourProduct", "LightLiquidProduct", "HeavyLiquidProduct"},
     "tankop": {"Feeds+", "VapourProduct", "LiquidProduct"},
+    # Reactors and splitters with the ports the HYSYS template wires (names unverified against a real HYSYS).
+    "convreactorop": {"Feeds+", "VapourProduct", "LiquidProduct"},
+    "cstrop": {"Feeds+", "VapourProduct", "LiquidProduct"},
+    "gibbsreactorop": {"Feeds+", "VapourProduct", "LiquidProduct"},
+    "eqmreactorop": {"Feeds+", "VapourProduct", "LiquidProduct"},
+    "pfreactorop": {"Feeds+", "ProductStream"},
+    "compsplitop": {"Feeds+", "Products+"},
     "distillation": set(),  # column wiring is version dependent -> best effort
+    "absorber": set(),
 }
 
 

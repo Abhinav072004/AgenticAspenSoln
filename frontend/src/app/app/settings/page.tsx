@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { PageContainer } from "@/components/app-shell";
 import { useAuth } from "@/components/auth";
+import { ApiKeysCard, PlanCard } from "@/components/settings/plan-and-keys";
 import { ThemeToggle } from "@/components/theme";
 import { Alert, Badge, Button, Card, Input, Label, PageHeader, Select } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -54,8 +55,9 @@ export default function SettingsPage() {
     <PageContainer>
       <PageHeader icon={<Settings className="size-6 text-accent" />} title="Settings" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="p-5 lg:col-span-2">
-          <form onSubmit={save} className="space-y-4">
+        <div className="space-y-6 lg:col-span-2">
+          <Card className="p-5">
+            <form onSubmit={save} className="space-y-4">
             <h2 className="font-semibold">Profile</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -96,8 +98,11 @@ export default function SettingsPage() {
             {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
             <Button type="submit" loading={busy}>Save profile</Button>
           </form>
-        </Card>
+          </Card>
+          <ApiKeysCard />
+        </div>
         <div className="space-y-4">
+          <PlanCard />
           <Card className="space-y-3 p-5">
             <h2 className="font-semibold">Account</h2>
             <p className="text-sm">{user?.email}</p>

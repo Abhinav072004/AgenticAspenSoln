@@ -41,6 +41,7 @@ const STARTERS: Record<Mode, string[]> = {
     "Extract all experimental conditions with units in a table.",
     "What limitations and future research directions do the authors report?",
   ],
+  agent: [],
   review: [
     "Write a literature review of the attached papers on the effect of temperature and gasifying agent on syngas quality.",
     "Identify agreements, contradictions and research gaps across the attached papers.",
@@ -180,7 +181,7 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
 
   const loadList = useCallback(() => {
     const q = lockMode ? `?mode=${defaultMode}` : "";
-    api<Conversation[]>(`/conversations${q}`).then(setList).catch(() => {});
+    api<Conversation[]>(`/conversations${q}`).then((l) => setList(l.filter((c) => c.mode !== "agent"))).catch(() => {});
   }, [lockMode, defaultMode]);
 
   useEffect(loadList, [loadList]);
@@ -356,7 +357,7 @@ export function ChatWorkspace({ defaultMode = "general", lockMode = false }: { d
           <p className="min-w-0 flex-1 truncate text-sm font-medium">{conv?.title ?? (lockMode ? "New simulation session" : "New conversation")}</p>
           {!lockMode && (
             <Select value={mode} onChange={(e) => changeMode(e.target.value as Mode)} className="h-8 w-auto py-0 text-xs" aria-label="Mode">
-              {(Object.keys(MODE_LABEL) as Mode[]).map((m) => (
+              {(Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== "agent").map((m) => (
                 <option key={m} value={m}>
                   {MODE_LABEL[m]}
                 </option>

@@ -1,4 +1,4 @@
-export type Mode = "general" | "research" | "review" | "simulation" | "troubleshooting";
+export type Mode = "general" | "research" | "review" | "simulation" | "troubleshooting" | "agent";
 
 export interface Profile {
   user_type: string;
@@ -12,6 +12,8 @@ export interface User {
   email: string;
   full_name: string;
   role: string;
+  plan?: string;
+  is_admin?: boolean;
   email_verified: boolean;
   created_at: string;
   profile: Profile | null;

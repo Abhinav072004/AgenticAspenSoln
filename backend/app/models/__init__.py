@@ -46,12 +46,36 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="user", nullable=False)
+    plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free", nullable=False)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     profile: Mapped["UserProfile"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
+
+
+    @property
+    def is_admin(self) -> bool:
+        """Admin role, or an email listed in ADMIN_EMAILS (lets the operator bootstrap the first admin)."""
+        from app.core.config import get_settings
+
+        return self.role == "admin" or self.email.lower() in get_settings().admin_email_set
+
+
+class ApiKey(Base):
+    """Personal API key. Only a SHA-256 hash is stored; the key is shown once at creation."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[uuid.UUID] = _id()
+    owner_id: Mapped[uuid.UUID] = _owner()
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    prefix: Mapped[str] = mapped_column(String(16), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class UserProfile(Base):

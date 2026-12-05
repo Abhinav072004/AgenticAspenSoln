@@ -14,6 +14,7 @@ import {
   MessageSquareText,
   Microscope,
   Settings,
+  ShieldCheck,
   Workflow,
   X,
 } from "lucide-react";
@@ -39,6 +40,8 @@ export const NAV = [
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 
+const ADMIN_NAV = { href: "/app/admin", label: "Admin", icon: ShieldCheck };
+
 function isActive(pathname: string, href: string) {
   return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(href + "/");
 }
@@ -54,7 +57,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-2" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon }) => (
+        {[...NAV, ...(user?.is_admin ? [ADMIN_NAV] : [])].map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -91,7 +94,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
   const current = NAV.find((n) => isActive(pathname, n.href));
 
   return (

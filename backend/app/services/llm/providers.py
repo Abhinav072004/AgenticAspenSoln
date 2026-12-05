@@ -3,11 +3,12 @@
 import asyncio
 import json
 import logging
+import re
 from collections.abc import AsyncIterator
 
 import httpx
 
-from .base import LLMError, LLMProvider, StreamChunk
+from .base import ChatMessage, LLMError, LLMProvider, LLMResult, StreamChunk, ToolStep
 
 log = logging.getLogger(__name__)
 
@@ -113,11 +114,116 @@ class OpenAICompatProvider(LLMProvider):
 
     name = "openai_compat"
 
-    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0, reasoning_effort: str = "") -> None:
+    def __init__(self, model: str, api_key: str, base_url: str = "", *, timeout: float = 120.0, reasoning_effort: str = "", fallback_model: str = "") -> None:
         super().__init__(model, timeout=timeout)
         self.api_key = api_key
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.reasoning_effort = reasoning_effort
+        self.fallback_model = fallback_model
+
+    def _fallback(self, body: dict, status: int, text: str, retry_after: float) -> bool:
+        """Switches the request to the fallback model when the primary model's quota is exhausted
+        (daily limit, or a wait longer than a minute). Returns True when the request should be retried."""
+        if status != 429 or not self.fallback_model or body.get("model") == self.fallback_model:
+            return False
+        if "per day" in text.lower() or "(tpd)" in text.lower() or retry_after > 60:
+            log.warning("%s quota exhausted for %s; falling back to %s", self.name, body.get("model"), self.fallback_model)
+            body["model"] = self.fallback_model
+            if "gpt-oss" not in self.fallback_model:
+                body.pop("reasoning_effort", None)  # only reasoning models accept it
+            return True
+        return False
+
+    native_tools = True
+
+    def _wire(self, m: ChatMessage) -> dict:
+        if m.role == "tool":
+            return {"role": "tool", "tool_call_id": m.tool_call_id or "", "content": m.content}
+        if m.tool_calls:
+            return {"role": "assistant", "content": m.content or None, "tool_calls": m.tool_calls}
+        return {"role": m.role, "content": m.content}
+
+    async def vision(self, system: str, prompt: str, image_b64: str, mime: str, *, max_tokens: int) -> LLMResult:
+        """One image + text completion (non-streaming) for a vision-capable model."""
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{image_b64}"}},
+                ]},
+            ],
+        }
+        headers = {"content-type": "application/json"}
+        if self.api_key:
+            headers["authorization"] = f"Bearer {self.api_key}"
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                    resp = await client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
+                        await asyncio.sleep(retry_wait_seconds(resp, attempt))
+                        continue
+                    break
+                resp.raise_for_status()
+                data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        usage = data.get("usage") or {}
+        text = re.sub(r"(?s)<think>.*?</think>", "", msg.get("content") or "").strip()
+        self.last_model = self.model
+        return LLMResult(text, self.name, self.model, usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0)
+
+    async def tool_step(self, system, messages, tools, *, max_tokens):
+        """One function-calling turn (non-streaming). Returns a tool call or the final text."""
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "tools": tools,
+            "tool_choice": "auto",
+            "messages": [{"role": "system", "content": system}] + [self._wire(m) for m in messages],
+        }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
+        headers = {"content-type": "application/json"}
+        if self.api_key:
+            headers["authorization"] = f"Bearer {self.api_key}"
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                for attempt in range(RATE_LIMIT_RETRIES + 2):
+                    resp = await client.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
+                    if self._fallback(body, resp.status_code, resp.text, float(resp.headers.get("retry-after") or 0)):
+                        continue
+                    if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
+                        wait = retry_wait_seconds(resp, attempt)
+                        log.info("rate limited by %s; retrying in %.1fs", self.name, wait)
+                        await asyncio.sleep(wait)
+                        continue
+                    break
+                resp.raise_for_status()
+                data = resp.json()
+                self.last_model = body["model"]
+        except Exception as exc:  # noqa: BLE001
+            raise _http_error(self.name, exc) from exc
+        if data.get("error"):
+            raise LLMError("The AI provider returned an error.", detail=str(data["error"])[:500])
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        usage = data.get("usage") or {}
+        tin, tout = usage.get("prompt_tokens", 0) or 0, usage.get("completion_tokens", 0) or 0
+        calls = msg.get("tool_calls") or []
+        if calls:
+            fn = calls[0].get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {"_invalid_json": fn.get("arguments", "")[:500]}
+            return ToolStep("tool", name=fn.get("name", ""), arguments=args if isinstance(args, dict) else {}, call_id=calls[0].get("id") or "call_0", tokens_in=tin, tokens_out=tout)
+        return ToolStep("final", text=(msg.get("content") or "").strip(), tokens_in=tin, tokens_out=tout, arguments={"_reasoning": (msg.get("reasoning") or "")[-2000:]})
 
     async def stream(self, system, messages, *, max_tokens, temperature):
         body = {
@@ -137,9 +243,14 @@ class OpenAICompatProvider(LLMProvider):
         tin = tout = 0
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
-                for attempt in range(RATE_LIMIT_RETRIES + 1):
+                for attempt in range(RATE_LIMIT_RETRIES + 2):
                     req = client.build_request("POST", f"{self.base_url}/chat/completions", json=body, headers=headers)
                     resp = await client.send(req, stream=True)
+                    if resp.status_code == 429:
+                        await resp.aread()
+                        if self._fallback(body, 429, resp.text, float(resp.headers.get("retry-after") or 0)):
+                            await resp.aclose()
+                            continue
                     if resp.status_code == 429 and attempt < RATE_LIMIT_RETRIES:
                         wait = retry_wait_seconds(resp, attempt)
                         await resp.aclose()
@@ -149,6 +260,7 @@ class OpenAICompatProvider(LLMProvider):
                     break
                 try:
                     await _raise_for_status(resp)
+                    self.last_model = body["model"]
                     async for _event, data in _iter_sse(resp):
                         if data.strip() == "[DONE]":
                             break
